@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
-import { getMailboxAccessToken, stripHtml } from "@/lib/microsoft-mail";
+import { fetchMicrosoft, getMailboxAccessToken, stripHtml } from "@/lib/microsoft-mail";
 import { enforceGuestRateLimit } from "@/lib/guest-rate-limit";
 
 export const runtime = "nodejs";
@@ -15,17 +15,25 @@ export async function GET(request: Request) {
   if (!mailboxId || !messageId || mailboxId.length > 128 || messageId.length > 2048) {
     return NextResponse.json({ error: "Pesan tidak valid." }, { status: 400 });
   }
-  const rows = await sql`SELECT id, email, display_name, encrypted_refresh_token FROM public.shared_mailbox WHERE id = ${mailboxId} AND is_shared = true AND connection_status = 'connected' AND encrypted_refresh_token IS NOT NULL LIMIT 1`;
+
+  let rows;
+  try {
+    rows = await sql`SELECT id, email, display_name, encrypted_refresh_token FROM public.shared_mailbox WHERE id = ${mailboxId} AND is_shared = true AND connection_status = 'connected' AND encrypted_refresh_token IS NOT NULL LIMIT 1`;
+  } catch {
+    return NextResponse.json({ error: "Data mailbox sementara tidak dapat diakses." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+  }
   if (!rows.length) return NextResponse.json({ error: "Pesan tidak tersedia." }, { status: 404 });
+
   try {
     const mailbox = rows[0] as { id: string; email: string; display_name: string; encrypted_refresh_token: string };
     const accessToken = await getMailboxAccessToken(mailbox);
-    const response = await fetch(`https://graph.microsoft.com/v1.0/me/messages/${encodeURIComponent(messageId)}?$select=id,subject,from,toRecipients,ccRecipients,receivedDateTime,body`, { headers: { authorization: `Bearer ${accessToken}` }, cache: "no-store" });
+    const response = await fetchMicrosoft(`https://graph.microsoft.com/v1.0/me/messages/${encodeURIComponent(messageId)}?$select=id,subject,from,toRecipients,ccRecipients,receivedDateTime,body`, {
+      headers: { authorization: `Bearer ${accessToken}` },
+    });
     if (!response.ok) return NextResponse.json({ error: "Isi email tidak dapat dibuka." }, { status: 502 });
     const item = await response.json();
     return NextResponse.json({
-      id: item.id,
-      mailboxEmail: mailbox.email,
+      id: item.id, mailboxEmail: mailbox.email,
       subject: item.subject || "(Tanpa subjek)",
       sender: item.from?.emailAddress?.address || "",
       senderName: item.from?.emailAddress?.name || "",
@@ -34,7 +42,8 @@ export async function GET(request: Request) {
       receivedAt: item.receivedDateTime,
       body: item.body?.contentType === "html" ? stripHtml(item.body.content || "") : (item.body?.content || ""),
     }, { headers: { "Cache-Control": "no-store" } });
-  } catch {
-    return NextResponse.json({ error: "Sesi mailbox perlu diperbarui oleh admin." }, { status: 503 });
+  } catch (error) {
+    const timedOut = error instanceof Error && error.name === "TimeoutError";
+    return NextResponse.json({ error: timedOut ? "Microsoft terlalu lama membuka email. Coba lagi." : "Sesi mailbox perlu diperbarui oleh admin." }, { status: timedOut ? 504 : 503, headers: { "Cache-Control": "no-store" } });
   }
 }
