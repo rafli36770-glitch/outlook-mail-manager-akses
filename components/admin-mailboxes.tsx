@@ -16,6 +16,49 @@ export default function AdminMailboxes() {
   const [searching, setSearching] = useState(false);
   const [opening, setOpening] = useState(false);
   const [sortOrder, setSortOrder] = useState<"newest" | "oldest" | "sender" | "subject">("newest");
+  const [usedRandomIds, setUsedRandomIds] = useState<string[]>([]);
+  const [randomMailbox, setRandomMailbox] = useState<Mailbox | null>(null);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("mail-akses-random-used");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) setUsedRandomIds(parsed.filter((id): id is string => typeof id === "string"));
+      }
+    } catch { /* Abaikan data lokal yang rusak. */ }
+  }, []);
+
+  useEffect(() => {
+    try { window.localStorage.setItem("mail-akses-random-used", JSON.stringify(usedRandomIds)); }
+    catch { /* Fitur undian tetap berjalan selama halaman terbuka. */ }
+  }, [usedRandomIds]);
+
+  useEffect(() => {
+    const connectedIds = new Set(mailboxes.map((box) => box.id));
+    setUsedRandomIds((current) => current.filter((id) => connectedIds.has(id)));
+    setRandomMailbox((current) => current && connectedIds.has(current.id) ? current : null);
+  }, [mailboxes]);
+
+  function pickRandomMailbox() {
+    const used = new Set(usedRandomIds);
+    const remaining = mailboxes.filter((box) => !used.has(box.id));
+    if (remaining.length === 0) {
+      setRandomMailbox(null);
+      setMessage("Semua akun Outlook sudah terpilih. Reset undian untuk memulai putaran baru.");
+      return;
+    }
+    const picked = remaining[Math.floor(Math.random() * remaining.length)];
+    setUsedRandomIds((current) => [...new Set([...current, picked.id])]);
+    setRandomMailbox(picked);
+    setMessage("");
+  }
+
+  function resetRandomMailbox() {
+    setUsedRandomIds([]);
+    setRandomMailbox(null);
+    setMessage("Undian Random Outlook sudah direset.");
+  }
 
   async function load() {
     setBusy(true);
@@ -97,6 +140,17 @@ export default function AdminMailboxes() {
     <div className="admin-section-heading"><div><p className="eyebrow">MAILBOX TERHUBUNG</p><h2>Akun Outlook</h2></div><a className="connect-button" href="/api/microsoft/connect">＋ Hubungkan Outlook</a></div>
     <p className="muted">Mailbox yang dihubungkan tersimpan secara privat. Aktifkan akses Guest hanya untuk mailbox yang memang ingin dibagikan.</p>
     {message && <p className="form-error" role="status">{message}</p>}
+    <div className="admin-result-toolbar">
+      <div><strong>Random Outlook</strong><p className="muted">{usedRandomIds.length} dari {mailboxes.length} akun sudah terpilih pada putaran ini.</p></div>
+      <div className="detail-actions">
+        <button type="button" className="connect-button" onClick={pickRandomMailbox} disabled={busy || mailboxes.length === 0 || usedRandomIds.length >= mailboxes.length}>🎲 Random</button>
+        <button type="button" className="back-button" onClick={resetRandomMailbox} disabled={usedRandomIds.length === 0 && !randomMailbox}>Reset undian</button>
+      </div>
+    </div>
+    {randomMailbox && <article className="mailbox-item" aria-live="polite">
+      <div className="mailbox-avatar">M</div><div className="mailbox-details"><strong>Hasil random: {randomMailbox.display_name || randomMailbox.email}</strong><span>{randomMailbox.email}</span><small>Akun ini tidak akan terpilih lagi sampai undian direset.</small></div>
+      <button className="copy-button" onClick={() => void copy(randomMailbox.email, "Alamat email")}>Salin alamat</button>
+    </article>}
     {busy ? <p className="muted">Memuat akun...</p> : mailboxes.length === 0 ? <div className="empty-mailboxes"><strong>Belum ada Outlook terhubung</strong><span>Hubungkan akun Microsoft untuk mulai mengelola email bersama.</span></div> :
       <div className="mailbox-list">{mailboxes.map((box) => <article className="mailbox-item" key={box.id}>
         <div className="mailbox-avatar">M</div><div className="mailbox-details"><strong>{box.display_name || box.email}</strong><span>{box.email}</span><small>{box.is_shared ? "Dapat dicari Guest" : "Privat · hanya Admin"}</small></div>
