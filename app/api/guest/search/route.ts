@@ -1,0 +1,37 @@
+import { NextResponse } from "next/server";
+import { sql } from "@/lib/db";
+import { getMailboxAccessToken } from "@/lib/microsoft-mail";
+
+export const runtime = "nodejs";
+
+export async function GET(request: Request) {
+  const query = new URL(request.url).searchParams.get("q")?.trim() || "";
+  if (query.length < 2 || query.length > 160) return NextResponse.json({ error: "Masukkan minimal 2 karakter pencarian." }, { status: 400 });
+  const mailboxes = await sql`SELECT id, email, display_name, encrypted_refresh_token FROM public.shared_mailbox WHERE is_shared = true ORDER BY created_at DESC LIMIT 20`;
+  const results: Array<Record<string, unknown>> = [];
+  for (const mailbox of mailboxes) {
+    try {
+      const accessToken = await getMailboxAccessToken(mailbox as { id: string; email: string; display_name: string; encrypted_refresh_token: string });
+      const search = `"${query.replace(/["\\]/g, " ").slice(0, 140)}"`;
+      const graphUrl = new URL("https://graph.microsoft.com/v1.0/me/messages");
+      graphUrl.searchParams.set("$search", search);
+      graphUrl.searchParams.set("$top", "15");
+      graphUrl.searchParams.set("$select", "id,subject,from,receivedDateTime,bodyPreview");
+      const response = await fetch(graphUrl, { headers: { authorization: `Bearer ${accessToken}`, ConsistencyLevel: "eventual" }, cache: "no-store" });
+      if (!response.ok) continue;
+      const data = await response.json();
+      for (const item of data.value || []) results.push({
+        id: item.id,
+        mailboxId: mailbox.id,
+        mailboxEmail: mailbox.email,
+        subject: item.subject || "(Tanpa subjek)",
+        sender: item.from?.emailAddress?.address || "",
+        senderName: item.from?.emailAddress?.name || "",
+        receivedAt: item.receivedDateTime,
+        preview: item.bodyPreview || "",
+      });
+    } catch { /* An unavailable mailbox must not break results from other shared mailboxes. */ }
+  }
+  results.sort((a, b) => String(b.receivedAt).localeCompare(String(a.receivedAt)));
+  return NextResponse.json({ messages: results.slice(0, 60) });
+}
