@@ -3,7 +3,9 @@
 import { useMemo, useState } from "react";
 import { Activity, ArrowDownUp, Check, ChevronDown, ChevronRight, CircleHelp, Copy, Inbox, LayoutDashboard, Link2, LogOut, Mail, Menu, Search, Settings, Shuffle, Unplug, Users, X } from "lucide-react";
 
-type Account = { id: number; email: string; status: "available" | "used" | "offline" };\ntype EmailMessage = { id: string; sender: string; subject: string; received: string; body: string };\nconst demoMessage: EmailMessage = { id: "demo-1", sender: "no-reply@example.test", subject: "Contoh email verifikasi (DEMO)", received: "Data contoh", body: "Ini hanya contoh isi email. Kode contoh: DEMO-123456. Bukan kode OTP asli dan tidak dapat digunakan untuk login." };
+type Account = { id: number; email: string; status: "available" | "used" | "offline" };
+type EmailMessage = { id: string; sender: string; subject: string; received: string; body: string };
+const demoMessage: EmailMessage = { id: "demo-1", sender: "no-reply@example.test", subject: "Contoh email verifikasi (DEMO)", received: "Data contoh", body: "Ini hanya contoh isi email. Kode contoh: DEMO-123456. Bukan kode OTP asli dan tidak dapat digunakan untuk login." };
 const initialAccounts: Account[] = [
   { id: 1, email: "mailbox-01@outlook.com", status: "available" },
   { id: 2, email: "mailbox-02@outlook.com", status: "available" },
@@ -20,7 +22,7 @@ export default function Home() {
   const [query, setQuery] = useState("");
   const [notice, setNotice] = useState("Mode pratinjau — data akun dan email masih contoh.");
   const [mobileNav, setMobileNav] = useState(false);
-  const [searched, setSearched] = useState(false);\n  const [openedMessage, setOpenedMessage] = useState(false);
+  const [searched, setSearched] = useState(false);
 
   const visibleAccounts = useMemo(() => accounts.filter(a => filter === "all" || a.status === filter), [accounts, filter]);
   const picked = accounts.find(a => a.id === selected);
@@ -33,7 +35,12 @@ export default function Home() {
     setNotice("Mailbox contoh dipilih: " + next.email);
   }
 
-  async function copyMail(value: string, label: string) {\n    try { await navigator.clipboard.writeText(value); setNotice(label + " berhasil disalin."); }\n    catch { setNotice("Gagal menyalin. Periksa izin clipboard browser."); }\n  }\n\n  function connectDemo() {
+  async function copyMail(value: string, label: string) {
+    try { await navigator.clipboard.writeText(value); setNotice(label + " berhasil disalin."); }
+    catch { setNotice("Gagal menyalin. Periksa izin clipboard browser."); }
+  }
+
+  function connectDemo() {
     setNotice("Tampilan koneksi siap. Integrasi Microsoft OAuth belum diaktifkan.");
   }
 
