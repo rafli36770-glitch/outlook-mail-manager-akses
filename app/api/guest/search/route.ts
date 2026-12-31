@@ -12,8 +12,9 @@ export async function GET(request: Request) {
 
   const query = new URL(request.url).searchParams.get("q")?.trim() || "";
   if (query.length < 2 || query.length > 160) return NextResponse.json({ error: "Masukkan minimal 2 karakter pencarian." }, { status: 400 });
-  const mailboxes = await sql`SELECT id, email, display_name, encrypted_refresh_token FROM public.shared_mailbox WHERE is_shared = true AND connection_status = 'connected' AND encrypted_refresh_token IS NOT NULL ORDER BY created_at DESC LIMIT 20`;
+  const mailboxes = await sql`SELECT id, email, display_name, encrypted_refresh_token FROM public.shared_mailbox WHERE is_shared = true AND connection_status = 'connected' AND encrypted_refresh_token IS NOT NULL ORDER BY created_at DESC`;
   const results: Array<Record<string, unknown>> = [];
+  let failedMailboxes = 0;
   const search = `"${query.replace(/["\\\\]/g, " ").slice(0, 140)}"`;
 
   for (let index = 0; index < mailboxes.length; index += 5) {
@@ -26,7 +27,7 @@ export async function GET(request: Request) {
         graphUrl.searchParams.set("$top", "15");
         graphUrl.searchParams.set("$select", "id,subject,from,receivedDateTime,bodyPreview");
         const response = await fetch(graphUrl, { headers: { authorization: `Bearer ${accessToken}`, ConsistencyLevel: "eventual" }, cache: "no-store" });
-        if (!response.ok) return;
+        if (!response.ok) { failedMailboxes += 1; return; }
         const data = await response.json();
         for (const item of data.value || []) results.push({
           id: item.id,
@@ -38,10 +39,10 @@ export async function GET(request: Request) {
           receivedAt: item.receivedDateTime,
           preview: item.bodyPreview || "",
         });
-      } catch { /* An unavailable mailbox must not break results from other shared mailboxes. */ }
+      } catch { failedMailboxes += 1; /* An unavailable mailbox must not break results from other shared mailboxes. */ }
     }));
   }
 
   results.sort((a, b) => String(b.receivedAt).localeCompare(String(a.receivedAt)));
-  return NextResponse.json({ messages: results.slice(0, 60) }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ messages: results.slice(0, 60), failedMailboxes }, { headers: { "Cache-Control": "no-store" } });
 }
