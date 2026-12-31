@@ -12,7 +12,7 @@ export async function GET(request: Request) {
   const mailboxId = params.get("mailboxId") || "";
   const messageId = params.get("messageId") || "";
   if (!mailboxId || !messageId || messageId.length > 2048) return NextResponse.json({ error: "Pesan tidak valid." }, { status: 400 });
-  const rows = await sql`SELECT id, email, display_name, encrypted_refresh_token FROM public.shared_mailbox WHERE id = ${mailboxId} AND admin_user_id = ${session.user.id} LIMIT 1`;
+  const rows = await sql`SELECT id, email, display_name, encrypted_refresh_token FROM public.shared_mailbox WHERE id = ${mailboxId} AND admin_user_id = ${session.user.id} AND connection_status = 'connected' AND encrypted_refresh_token IS NOT NULL LIMIT 1`;
   if (!rows.length) return NextResponse.json({ error: "Mailbox tidak ditemukan." }, { status: 404 });
   try {
     const mailbox = rows[0] as { id: string; email: string; display_name: string; encrypted_refresh_token: string };
