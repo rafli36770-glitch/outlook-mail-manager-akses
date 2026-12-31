@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { authClient } from "@/lib/auth/client";
 
 type Mailbox = { id: string; email: string; display_name: string; is_shared: boolean };
 type Mail = { id: string; mailboxId: string; mailboxEmail: string; subject: string; sender: string; senderName: string; receivedAt: string; preview: string };
@@ -35,6 +36,7 @@ export default function AdminMailboxes() {
   }, [usedRandomIds]);
 
   useEffect(() => {
+    if (busy) return;
     const connectedIds = new Set(mailboxes.map((box) => box.id));
     setUsedRandomIds((current) => current.filter((id) => connectedIds.has(id)));
     setRandomMailbox((current) => current && connectedIds.has(current.id) ? current : null);
@@ -93,6 +95,17 @@ export default function AdminMailboxes() {
     setMailboxes((current) => current.filter((item) => item.id !== box.id));
   }
 
+  async function signOut() {
+    setMessage("");
+    try {
+      const result = await authClient.signOut();
+      if (result.error) throw new Error(result.error.message || "Gagal keluar.");
+      window.location.href = "/auth/sign-in";
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Gagal keluar.");
+    }
+  }
+
   async function copy(value: string, label: string) {
     try { await navigator.clipboard.writeText(value); setMessage(`${label} berhasil disalin.`); }
     catch { setMessage("Clipboard tidak tersedia pada browser ini."); }
@@ -137,7 +150,7 @@ export default function AdminMailboxes() {
   }
 
   return <section className="admin-mailboxes">
-    <div className="admin-section-heading"><div><p className="eyebrow">MAILBOX TERHUBUNG</p><h2>Akun Outlook</h2></div><a className="connect-button" href="/api/microsoft/connect">＋ Hubungkan Outlook</a></div>
+    <div className="admin-section-heading"><div><p className="eyebrow">MAILBOX TERHUBUNG</p><h2>Akun Outlook</h2></div><div className="detail-actions"><a className="connect-button" href="/api/microsoft/connect">＋ Hubungkan Outlook</a><button type="button" className="back-button" onClick={() => void signOut()}>Keluar</button></div></div>
     <p className="muted">Mailbox yang dihubungkan tersimpan secara privat. Aktifkan akses Guest hanya untuk mailbox yang memang ingin dibagikan.</p>
     {message && <p className="form-error" role="status">{message}</p>}
     <div className="admin-result-toolbar">
