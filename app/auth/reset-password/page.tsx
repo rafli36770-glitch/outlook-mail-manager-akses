@@ -6,10 +6,11 @@ import { authClient } from "@/lib/auth/client";
 function ResetPasswordForm() {
   const params = useSearchParams();
   const token = params.get("token") || "";
+  const resetError = params.get("error") || "";
   const [password,setPassword] = useState("");
   const [confirm,setConfirm] = useState("");
   const [busy,setBusy] = useState(false);
-  const [message,setMessage] = useState("");
+  const [message,setMessage] = useState(resetError ? "Tautan reset tidak valid atau sudah kedaluwarsa. Minta tautan reset yang baru." : "");
   const [done,setDone] = useState(false);
 
   async function submit(e: React.FormEvent) {
