@@ -20,7 +20,7 @@ export default function Home() {
         <h1>Satu tempat untuk<br /><em>akses email bersama.</em></h1>
         <p className="intro">Kelola akun Outlook dari satu dashboard. Admin mengatur akun dan izin, guest mencari email yang memang dibagikan untuk mereka.</p>
         <div className="hero-actions">
-          <span className="primary-action">Fondasi aplikasi sedang disiapkan</span>
+          <a className="primary-action" href="/auth/sign-in">Masuk sebagai admin →</a>
         </div>
       </section>
 
