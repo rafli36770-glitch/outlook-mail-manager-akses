@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createHash, randomBytes } from "node:crypto";
 import { getAdminSession } from "@/lib/admin-session";
+import { getMicrosoftRedirectUri } from "@/lib/microsoft-oauth";
 
 export const runtime = "nodejs";
 
@@ -8,8 +9,16 @@ export async function GET(request: Request) {
   if (!(await getAdminSession())) return NextResponse.redirect(new URL("/auth/sign-in", request.url));
   const clientId = process.env.MICROSOFT_CLIENT_ID;
   if (!clientId) return NextResponse.json({ error: "MICROSOFT_CLIENT_ID belum diatur di Vercel." }, { status: 503 });
+
+  let redirectUri: string;
+  try {
+    redirectUri = getMicrosoftRedirectUri(request.url);
+  } catch {
+    console.error("[microsoft-oauth] invalid_redirect_uri_configuration");
+    return NextResponse.json({ error: "Konfigurasi alamat callback Microsoft tidak valid. Periksa MICROSOFT_REDIRECT_URI." }, { status: 503 });
+  }
+
   const tenant = process.env.MICROSOFT_TENANT_ID || "common";
-  const redirectUri = process.env.MICROSOFT_REDIRECT_URI || new URL("/api/microsoft/callback", request.url).toString();
   const state = randomBytes(24).toString("hex");
   const verifier = randomBytes(32).toString("base64url");
   const challenge = createHash("sha256").update(verifier).digest("base64url");
