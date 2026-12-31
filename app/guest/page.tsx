@@ -3,7 +3,7 @@
 import { useState } from "react";
 import EmailBody, { EmailCodeSummary } from "@/components/email-body";
 
-type Mail = { id: string; mailboxId: string; mailboxEmail: string; subject: string; sender: string; senderName: string; receivedAt: string; preview: string };
+type Mail = { id: string; mailboxId: string; mailboxEmail: string; subject: string; sender: string; senderName: string; receivedAt: string; preview: string; codeText?: string };
 type Detail = { id: string; mailboxEmail: string; subject: string; sender: string; senderName: string; to: string[]; cc: string[]; receivedAt: string; body: string };
 
 export default function GuestPage() {
@@ -70,7 +70,7 @@ export default function GuestPage() {
             <span className="email-sender">{mail.senderName ? mail.senderName + " · " : ""}{mail.sender}</span>
             <span className="email-preview">{mail.preview}</span><span className="email-mailbox">Mailbox: {mail.mailboxEmail}</span>
           </button>
-          <EmailCodeSummary body={mail.preview} />
+          <EmailCodeSummary body={mail.codeText || mail.preview} />
         </div>)}
       </section>}
       {opening && <p className="guest-message">Membuka email...</p>}
