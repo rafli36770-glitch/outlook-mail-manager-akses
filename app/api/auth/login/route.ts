@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { randomBytes } from "crypto";
-import { msalClient, redirectUri, loginScopes } from "@/lib/msal";
+import { getMsalClient, redirectUri, loginScopes } from "@/lib/msal";
 import { getMailSession } from "@/lib/session";
 
 export const runtime = "nodejs";
@@ -11,7 +11,7 @@ export async function GET() {
     const state = randomBytes(32).toString("hex");
     session.oauthState = state;
     await session.save();
-    const url = await msalClient.getAuthCodeUrl({
+    const url = await getMsalClient().getAuthCodeUrl({
       scopes: loginScopes,
       redirectUri,
       state,
