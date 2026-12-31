@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import EmailBody from "@/components/email-body";
 
 type Mail = { id: string; mailboxId: string; mailboxEmail: string; subject: string; sender: string; senderName: string; receivedAt: string; preview: string };
 type Detail = { id: string; mailboxEmail: string; subject: string; sender: string; senderName: string; to: string[]; cc: string[]; receivedAt: string; body: string };
@@ -23,7 +24,7 @@ export default function GuestPage() {
       if (!response.ok) throw new Error(data.error || "Pencarian gagal.");
       setMessages(data.messages || []);
       if (data.failedMailboxes > 0) setNotice(`${data.failedMailboxes} mailbox sedang gagal diakses. Hasil pencarian mungkin belum lengkap.`);
-      else if (!data.messages?.length) setNotice("Tidak ada email yang cocok pada mailbox yang dibagikan.");
+      else if (!data.messages?.length) setNotice("Tidak ada email yang cocok pada mailbox yang tersedia.");
     } catch (error) { setNotice(error instanceof Error ? error.message : "Pencarian gagal."); }
     finally { setLoading(false); }
   }
@@ -53,7 +54,7 @@ export default function GuestPage() {
     <section className="guest-content">
       <p className="guest-eyebrow">SHARED OUTLOOK WORKSPACE</p>
       <h1>Cari email<br /><em>yang kamu butuhkan.</em></h1>
-      <p className="guest-description">Cari pesan dari mailbox Outlook yang dibagikan oleh admin. Kamu tidak perlu masuk ke akun Outlook.</p>
+      <p className="guest-description">Cari pesan dari seluruh mailbox Outlook yang terhubung. Kamu tidak perlu masuk ke akun Outlook.</p>
       <form className="guest-search" onSubmit={search}>
         <label htmlFor="guest-query">Pencarian email</label>
         <div className="guest-search-row">
@@ -77,9 +78,9 @@ export default function GuestPage() {
         {selected.cc.length > 0 && <p className="detail-line"><b>CC:</b> {selected.cc.join(", ")}</p>}
         <p className="detail-line"><b>Mailbox:</b> {selected.mailboxEmail} <button className="inline-copy" onClick={() => void copy(selected.mailboxEmail, "Alamat mailbox")}>Salin alamat</button></p>
         <p className="detail-line"><b>Tanggal:</b> {new Date(selected.receivedAt).toLocaleString("id-ID")}</p>
-        <div className="email-body">{selected.body || "(Email tidak memiliki isi teks.)"}</div>
+        <div className="email-body"><EmailBody body={selected.body || "(Email tidak memiliki isi teks.)"} /></div>
       </article>}
-      <p className="guest-note">Akses hanya menampilkan mailbox yang telah dibagikan oleh admin.</p>
+      <p className="guest-note">Akses menampilkan email dari mailbox Outlook yang terhubung oleh Admin.</p>
     </section>
     <footer className="guest-footer"><span>MAIL AKSES</span><a href="/auth/sign-in">Masuk admin</a></footer>
   </main>;
