@@ -5,7 +5,6 @@ import EmailBody from "@/components/email-body";
 
 type Mail = { id: string; mailboxId: string; mailboxEmail: string; subject: string; sender: string; senderName: string; receivedAt: string; preview: string };
 type Detail = { id: string; mailboxEmail: string; subject: string; sender: string; senderName: string; to: string[]; cc: string[]; receivedAt: string; body: string };
-type RandomMailbox = { id: string; email: string; display_name: string };
 
 export default function AdminInbox() {
   const [query, setQuery] = useState("");
@@ -16,7 +15,6 @@ export default function AdminInbox() {
   const [opening, setOpening] = useState(false);
   const [randomizing, setRandomizing] = useState(false);
   const [resetting, setResetting] = useState(false);
-  const [randomMailbox, setRandomMailbox] = useState<RandomMailbox | null>(null);
   const [selectedMailboxId, setSelectedMailboxId] = useState<string | null>(null);
   const [drawnCount, setDrawnCount] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
@@ -61,7 +59,6 @@ export default function AdminInbox() {
         if (typeof data.totalCount === "number") setTotalCount(data.totalCount);
         throw new Error(data.error || "Randomize gagal.");
       }
-      setRandomMailbox(data.mailbox);
       setQuery(data.mailbox.email);
       setSelectedMailboxId(data.mailbox.id);
       setResults([]);
@@ -79,7 +76,7 @@ export default function AdminInbox() {
       const response = await fetch("/api/admin/randomize", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "reset" }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Reset randomize gagal.");
-      setRandomMailbox(null); setSelectedMailboxId(null); setQuery(""); setDrawnCount(0); setTotalCount(data.totalCount || 0);
+      setSelectedMailboxId(null); setQuery(""); setDrawnCount(0); setTotalCount(data.totalCount || 0);
       setMessage("Putaran randomize berhasil direset.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "Reset randomize gagal."); }
     finally { setResetting(false); }
