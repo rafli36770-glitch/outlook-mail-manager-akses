@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db, graphMessages, isGuest, safeError } from "@/lib/server";
-export async function GET(request: NextRequest) {\n  if (!(await isGuest())) return NextResponse.json({ error: "Masukkan kode akses tim terlebih dahulu." }, { status: 401 });
+export async function GET(request: NextRequest) {
+  if (!(await isGuest())) return NextResponse.json({ error: "Masukkan kode akses tim terlebih dahulu." }, { status: 401 });
   const q = request.nextUrl.searchParams.get("q")?.trim() || "";
   if (q.length < 2 || q.length > 120) return NextResponse.json({ error: "Masukkan minimal 2 karakter." }, { status: 400 });
   try {
