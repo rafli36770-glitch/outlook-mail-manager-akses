@@ -70,13 +70,25 @@ export async function GET(request: Request) {
     const { data } = await auth.getSession();
     if (!data?.user?.id) return fail("Sesi admin tidak ditemukan.");
 
-    await sql`INSERT INTO public.shared_mailbox (id, admin_user_id, email, display_name, encrypted_refresh_token, is_shared)
-      VALUES (${randomUUID()}, ${data.user.id}, ${email.toLowerCase()}, ${me.displayName || email}, ${encryptToken(token.refresh_token)}, false)
-      ON CONFLICT (admin_user_id, email) DO UPDATE SET
-        display_name = EXCLUDED.display_name,
-        encrypted_refresh_token = EXCLUDED.encrypted_refresh_token,
-        connection_status = 'connected',
-        updated_at = now()`;
+    const normalizedEmail = email.toLowerCase();
+    const encryptedRefreshToken = encryptToken(token.refresh_token);
+    const existing = await sql`UPDATE public.shared_mailbox
+      SET email = ${normalizedEmail},
+          display_name = ${me.displayName || email},
+          encrypted_refresh_token = ${encryptedRefreshToken},
+          connection_status = 'connected',
+          updated_at = now()
+      WHERE admin_user_id = ${data.user.id} AND lower(email) = ${normalizedEmail}
+      RETURNING id`;
+    if (!existing.length) {
+      await sql`INSERT INTO public.shared_mailbox (id, admin_user_id, email, display_name, encrypted_refresh_token, is_shared)
+        VALUES (${randomUUID()}, ${data.user.id}, ${normalizedEmail}, ${me.displayName || email}, ${encryptedRefreshToken}, false)
+        ON CONFLICT (admin_user_id, email) DO UPDATE SET
+          display_name = EXCLUDED.display_name,
+          encrypted_refresh_token = EXCLUDED.encrypted_refresh_token,
+          connection_status = 'connected',
+          updated_at = now()`;
+    }
 
     const response = NextResponse.redirect(new URL("/dashboard?microsoft=connected", request.url));
     response.cookies.delete("mail_oauth_state");
