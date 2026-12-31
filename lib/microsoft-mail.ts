@@ -3,7 +3,7 @@ import { sql } from "@/lib/db";
 
 type Mailbox = { id: string; email: string; display_name: string; encrypted_refresh_token: string };
 
-export async function fetchMicrosoft(url: string | URL, init: RequestInit = {}, timeoutMs = 12000) {
+export async function fetchMicrosoft(url: string | URL, init: RequestInit = {}, timeoutMs = 9000) {
   return fetch(url, {
     ...init,
     cache: "no-store",
