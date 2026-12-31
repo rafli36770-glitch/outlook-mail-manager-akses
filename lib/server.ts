@@ -47,13 +47,13 @@ export function makeSession() {
   const payload = Buffer.from(JSON.stringify({ role: "admin", exp: Date.now() + 7 * 86400000 })).toString("base64url");
   return payload + "." + sign(payload);
 }
-export function validSession(value?: string) {
+export function validSession(value?: string, role: "admin" | "guest" = "admin") {
   if (!value) return false;
   const [payload, signature] = value.split(".");
   if (!payload || !signature) return false;
   const actual = Buffer.from(signature); const expected = Buffer.from(sign(payload));
   if (actual.length !== expected.length || !crypto.timingSafeEqual(actual, expected)) return false;
-  try { const data = JSON.parse(Buffer.from(payload, "base64url").toString()); return data.role === "admin" && data.exp > Date.now(); } catch { return false; }
+  try { const data = JSON.parse(Buffer.from(payload, "base64url").toString()); return data.role === role && data.exp > Date.now(); } catch { return false; }
 }
 export async function isAdmin() {
   const jar = await cookies();
