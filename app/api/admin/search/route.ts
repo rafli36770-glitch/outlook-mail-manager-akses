@@ -11,7 +11,7 @@ export async function GET(request: Request) {
   if (!session) return NextResponse.json({ error: "Tidak diizinkan." }, { status: 401 });
   const query = new URL(request.url).searchParams.get("q")?.trim() || "";
   if (query.length < 2 || query.length > 160) return NextResponse.json({ error: "Masukkan minimal 2 karakter pencarian." }, { status: 400 });
-  const mailboxes = await sql`SELECT id, email, display_name, encrypted_refresh_token FROM public.shared_mailbox WHERE admin_user_id = ${session.user.id} ORDER BY created_at DESC LIMIT 20`;
+  const mailboxes = await sql`SELECT id, email, display_name, encrypted_refresh_token FROM public.shared_mailbox WHERE admin_user_id = ${session.user.id} AND connection_status = 'connected' AND encrypted_refresh_token IS NOT NULL ORDER BY created_at DESC LIMIT 20`;
   const messages: Array<Record<string, unknown>> = [];
   const search = `"${query.replace(/["\\\\]/g, " ").slice(0, 140)}"`;
 
