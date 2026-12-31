@@ -10,12 +10,14 @@ export async function GET(request: Request) {
   const session = await getAdminSession();
   if (!session) return NextResponse.json({ error: "Tidak diizinkan." }, { status: 401 });
 
-  const query = new URL(request.url).searchParams.get("q")?.trim() || "";
+  const params = new URL(request.url).searchParams;
+  const query = params.get("q")?.trim() || "";
+  const mailboxId = params.get("mailboxId")?.trim() || "";
   if (query.length < 2 || query.length > 160) return NextResponse.json({ error: "Masukkan minimal 2 karakter pencarian." }, { status: 400 });
 
   let mailboxes;
   try {
-    mailboxes = await sql`SELECT id, email, display_name, encrypted_refresh_token FROM public.shared_mailbox WHERE admin_user_id = ${session.user.id} AND connection_status = 'connected' AND encrypted_refresh_token IS NOT NULL ORDER BY created_at DESC`;
+    mailboxes = await sql`SELECT id, email, display_name, encrypted_refresh_token FROM public.shared_mailbox WHERE admin_user_id = ${session.user.id} AND connection_status = 'connected' AND encrypted_refresh_token IS NOT NULL AND (${mailboxId} = '' OR id = ${mailboxId}) ORDER BY created_at DESC`;
   } catch {
     return NextResponse.json({ error: "Data mailbox sementara tidak dapat diakses." }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
