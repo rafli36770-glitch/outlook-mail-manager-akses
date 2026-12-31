@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import EmailBody from "@/components/email-body";
 
 type Mail = { id: string; mailboxId: string; mailboxEmail: string; subject: string; sender: string; senderName: string; receivedAt: string; preview: string };
 type Detail = { id: string; mailboxEmail: string; subject: string; sender: string; senderName: string; to: string[]; cc: string[]; receivedAt: string; body: string };
+type RandomMailbox = { id: string; email: string; display_name: string };
 
 export default function AdminInbox() {
   const [query, setQuery] = useState("");
@@ -13,7 +14,24 @@ export default function AdminInbox() {
   const [message, setMessage] = useState("");
   const [searching, setSearching] = useState(false);
   const [opening, setOpening] = useState(false);
+  const [randomizing, setRandomizing] = useState(false);
+  const [resetting, setResetting] = useState(false);
+  const [randomMailbox, setRandomMailbox] = useState<RandomMailbox | null>(null);
+  const [drawnCount, setDrawnCount] = useState(0);
+  const [totalCount, setTotalCount] = useState(0);
   const [sortOrder, setSortOrder] = useState<"newest" | "oldest" | "sender" | "subject">("newest");
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/admin/randomize", { cache: "no-store" })
+      .then(async response => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Status randomize gagal dimuat.");
+        if (active) { setDrawnCount(data.drawnCount || 0); setTotalCount(data.totalCount || 0); }
+      })
+      .catch(error => { if (active) setMessage(error instanceof Error ? error.message : "Status randomize gagal dimuat."); });
+    return () => { active = false; };
+  }, []);
 
   async function search(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -28,6 +46,35 @@ export default function AdminInbox() {
       else if (!data.messages?.length) setMessage("Tidak ada email yang cocok.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "Pencarian gagal."); }
     finally { setSearching(false); }
+  }
+
+  async function randomize() {
+    setRandomizing(true); setMessage("");
+    try {
+      const response = await fetch("/api/admin/randomize", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "draw" }) });
+      const data = await response.json();
+      if (!response.ok) {
+        if (typeof data.drawnCount === "number") setDrawnCount(data.drawnCount);
+        if (typeof data.totalCount === "number") setTotalCount(data.totalCount);
+        throw new Error(data.error || "Randomize gagal.");
+      }
+      setRandomMailbox(data.mailbox);
+      setDrawnCount(data.drawnCount);
+      setTotalCount(data.totalCount);
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Randomize gagal."); }
+    finally { setRandomizing(false); }
+  }
+
+  async function resetRandomize() {
+    setResetting(true); setMessage("");
+    try {
+      const response = await fetch("/api/admin/randomize", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "reset" }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Reset randomize gagal.");
+      setRandomMailbox(null); setDrawnCount(0); setTotalCount(data.totalCount || 0);
+      setMessage("Putaran randomize berhasil direset.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Reset randomize gagal."); }
+    finally { setResetting(false); }
   }
 
   async function openMessage(mail: Mail) {
@@ -51,8 +98,15 @@ export default function AdminInbox() {
 
   return <section className="admin-inbox">
     <div className="admin-section-heading"><div><p className="eyebrow">PESAN OUTLOOK</p><h2>Inbox Admin</h2></div><a className="connect-button" href="/dashboard/mailboxes">Daftar Email →</a></div>
-    <p className="muted">Cari pesan dari seluruh akun Outlook yang terhubung.</p>
-    <form className="admin-search-form" onSubmit={search}><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Cari subjek, alamat, kode OTP, atau referral..." /><button disabled={searching}>{searching ? "Mencari..." : "Cari email"}</button></form>
+    <p className="muted">Cari pesan dari seluruh akun Outlook yang terhubung. Randomize memilih akun secara acak dan menyimpan riwayatnya di server.</p>
+    <form className="admin-search-form" onSubmit={search}>
+      <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Cari subjek, alamat, kode OTP, atau referral..." />
+      <button type="submit" disabled={searching}>{searching ? "Mencari..." : "Search"}</button>
+      <button type="button" className="randomize-button" onClick={() => void randomize()} disabled={randomizing || resetting || (totalCount > 0 && drawnCount >= totalCount)}>{randomizing ? "Mengacak..." : "🎲 Randomize"}</button>
+      <button type="button" className="back-button" onClick={() => void resetRandomize()} disabled={resetting || randomizing || drawnCount === 0}>{resetting ? "Reset..." : "Reset"}</button>
+    </form>
+    <p className="muted randomize-status">{drawnCount} dari {totalCount} akun aktif sudah terpilih pada putaran ini.</p>
+    {randomMailbox && <article className="randomize-result" aria-live="polite"><div><span className="eyebrow">HASIL RANDOMIZE</span><strong>{randomMailbox.email}</strong><small>Tersimpan di server dan tidak akan terpilih lagi sampai reset.</small></div><button className="copy-button" onClick={() => void copy(randomMailbox.email, "Alamat mailbox")}>Salin alamat</button></article>}
     {message && <p className="form-error" role="status">{message}</p>}
     {results.length > 0 && <><div className="admin-result-toolbar"><span className="muted">{results.length} hasil ditemukan</span><label>Urutkan <select value={sortOrder} onChange={e => setSortOrder(e.target.value as typeof sortOrder)}><option value="newest">Terbaru</option><option value="oldest">Terlama</option><option value="sender">Pengirim A–Z</option><option value="subject">Subjek A–Z</option></select></label></div>
       <div className="mailbox-list">{sorted.map(mail => <button className="email-result" key={mail.mailboxId + mail.id} onClick={() => void openMessage(mail)}><span className="email-result-top"><strong>{mail.subject}</strong><time>{new Date(mail.receivedAt).toLocaleString("id-ID")}</time></span><span className="email-sender">{mail.senderName ? mail.senderName + " · " : ""}{mail.sender}</span><span className="email-preview">{mail.preview}</span><span className="email-mailbox">Mailbox: {mail.mailboxEmail}</span></button>)}</div>
