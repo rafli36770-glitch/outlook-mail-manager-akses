@@ -10,11 +10,11 @@ export async function enforceGuestRateLimit(request: Request, limit: number) {
     return NextResponse.json({ error: "Layanan sementara tidak tersedia." }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
 
-  const rateKey = createHash("sha256").update(`\${salt}:\${ip}`).digest("hex");
+  const rateKey = createHash("sha256").update(`${salt}:${ip}`).digest("hex");
   try {
     const rows = await sql`
       INSERT INTO public.guest_api_rate_limit (rate_key, window_started_at, request_count, updated_at)
-      VALUES (\${rateKey}, now(), 1, now())
+      VALUES (${rateKey}, now(), 1, now())
       ON CONFLICT (rate_key) DO UPDATE SET
         request_count = CASE
           WHEN public.guest_api_rate_limit.window_started_at <= now() - interval '1 minute' THEN 1
