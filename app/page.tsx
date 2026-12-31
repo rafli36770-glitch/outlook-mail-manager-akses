@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 
 type Message = { id: string; subject?: string; from?: { emailAddress?: { name?: string; address?: string } }; receivedDateTime?: string; bodyPreview?: string; isRead?: boolean };
 type Account = { connected: boolean; email?: string | null; name?: string | null };
@@ -48,7 +48,7 @@ export default function Home() {
     return haystack.includes(query.toLowerCase());
   }), [messages, query]);
 
-  async function sendMail(event: React.FormEvent<HTMLFormElement>) {
+  async function sendMail(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setSending(true); setError("");
     try {
       const response = await fetch("/api/mail/send", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ to, subject, body }) });
