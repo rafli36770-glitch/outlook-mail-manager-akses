@@ -2,8 +2,6 @@ import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 
-type GuestRateLimit = { request_count: number };
-
 export async function enforceGuestRateLimit(request: Request, limit: number) {
   const realIp = request.headers.get("x-real-ip")?.trim();
   const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
@@ -14,7 +12,7 @@ export async function enforceGuestRateLimit(request: Request, limit: number) {
   }
 
   const rateKey = createHash("sha256").update(`${salt}:${ip}`).digest("hex");
-  let rows: Array<GuestRateLimit>;
+  let rows: Array<Record<string, unknown>>;
   try {
     rows = await sql`
       INSERT INTO public.guest_api_rate_limit (rate_key, window_started_at, request_count, updated_at)
@@ -34,7 +32,7 @@ export async function enforceGuestRateLimit(request: Request, limit: number) {
   } catch {
     return NextResponse.json({ error: "Pembatasan akses sedang bermasalah. Coba lagi nanti." }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
-  const count = Number((rows[0] as GuestRateLimit | undefined)?.request_count ?? limit + 1);
+  const count = Number(rows[0]?.request_count ?? limit + 1);
   if (count <= limit) return null;
 
   return NextResponse.json(
