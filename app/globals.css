@@ -101,3 +101,15 @@ footer { display: flex; justify-content: space-between; padding: 22px 0 30px; bo
 .mailbox-search{max-width:620px}
 
 .dashboard-shell .detected-code,.guest-shell .detected-code{display:inline-flex;align-items:center;gap:9px;margin:3px 4px;padding:7px 10px;border:1px solid #4d8bc9;border-radius:9px;background:#173b60;color:#fff;cursor:pointer}.dashboard-shell .detected-code span,.guest-shell .detected-code span{font:800 1.35em/1.2 Manrope,monospace;letter-spacing:1.5px}.dashboard-shell .detected-code small,.guest-shell .detected-code small{font:700 9px 'DM Sans',sans-serif;color:#a9d1ff}
+
+
+/* Admin inbox: search and server-backed randomize share one control row */
+.admin-search-form .randomize-button{background:#173b60;border:1px solid #4d8bc9;color:#d9ecff}
+.admin-search-form .back-button{min-height:42px}
+.randomize-status{margin:-8px 0 14px;font-size:11px}
+.randomize-result{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:12px 0 20px;padding:15px 17px;border:1px solid #356a9e;border-radius:12px;background:#102a45}
+.randomize-result>div{display:grid;gap:5px;min-width:0}
+.randomize-result strong{font:800 17px Manrope,sans-serif;overflow-wrap:anywhere}
+.randomize-result small{font-size:10px;color:#9aadc4}
+.randomize-result .eyebrow{margin:0;font-size:9px}
+@media(max-width:620px){.admin-search-form{display:grid;grid-template-columns:1fr 1fr}.admin-search-form input{grid-column:1/-1}.admin-search-form button{min-height:44px}.randomize-result{align-items:flex-start;flex-direction:column}}
