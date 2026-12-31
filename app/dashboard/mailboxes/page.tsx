@@ -7,7 +7,7 @@ export default async function MailboxesPage() {
   if (!session) redirect("/auth/sign-in");
   return <main className="dashboard-shell">
     <header className="topbar"><a className="brand" href="/">MAIL<span>AKSES</span></a><span className="user-chip">{session.user.email}</span></header>
-    <section className="welcome"><p className="eyebrow">DASHBOARD ADMIN</p><h1>Daftar Email</h1><p className="muted">Kelola akun Outlook, hubungkan akun baru, cari alamat, dan jalankan randomize.</p></section>
+    <section className="welcome"><p className="eyebrow">DASHBOARD ADMIN</p><h1>Daftar Email</h1><p className="muted">Kelola akun Outlook, hubungkan akun baru, cari alamat, dan putuskan koneksi.</p></section>
     <AdminMailboxes />
   </main>;
 }
