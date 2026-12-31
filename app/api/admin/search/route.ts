@@ -4,7 +4,7 @@ import { sql } from "@/lib/db";
 import { fetchMicrosoft, getMailboxAccessToken } from "@/lib/microsoft-mail";
 
 export const runtime = "nodejs";
-export const maxDuration = 30;
+export const maxDuration = 60;
 
 export async function GET(request: Request) {
   const session = await getAdminSession();
