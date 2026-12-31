@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import EmailBody from "@/components/email-body";
+import EmailBody, { EmailCodeSummary } from "@/components/email-body";
 
 type Mail = { id: string; mailboxId: string; mailboxEmail: string; subject: string; sender: string; senderName: string; receivedAt: string; preview: string };
 type Detail = { id: string; mailboxEmail: string; subject: string; sender: string; senderName: string; to: string[]; cc: string[]; receivedAt: string; body: string };
@@ -64,11 +64,14 @@ export default function GuestPage() {
       </form>
       {notice && <p className="guest-message" role="status">{notice}</p>}
       {messages.length > 0 && <section className="guest-results"><div className="results-heading"><strong>Hasil pencarian</strong><span>{messages.length} pesan</span></div>
-        {messages.map((mail) => <button className="email-result" key={mail.mailboxId + mail.id} onClick={() => void openMessage(mail)}>
-          <span className="email-result-top"><strong>{mail.subject}</strong><time>{new Date(mail.receivedAt).toLocaleString("id-ID")}</time></span>
-          <span className="email-sender">{mail.senderName ? mail.senderName + " · " : ""}{mail.sender}</span>
-          <span className="email-preview">{mail.preview}</span><span className="email-mailbox">Mailbox: {mail.mailboxEmail}</span>
-        </button>)}
+        {messages.map((mail) => <div className="email-result" key={mail.mailboxId + mail.id}>
+          <button type="button" className="email-result-open" onClick={() => void openMessage(mail)}>
+            <span className="email-result-top"><strong>{mail.subject}</strong><time>{new Date(mail.receivedAt).toLocaleString("id-ID")}</time></span>
+            <span className="email-sender">{mail.senderName ? mail.senderName + " · " : ""}{mail.sender}</span>
+            <span className="email-preview">{mail.preview}</span><span className="email-mailbox">Mailbox: {mail.mailboxEmail}</span>
+          </button>
+          <EmailCodeSummary body={mail.preview} />
+        </div>)}
       </section>}
       {opening && <p className="guest-message">Membuka email...</p>}
       {selected && <article className="email-detail">
