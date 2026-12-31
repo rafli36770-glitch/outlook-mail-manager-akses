@@ -25,6 +25,22 @@ npm run dev
 
 Open http://localhost:3000. For GitHub Codespaces, set `NEXT_PUBLIC_APP_URL` to the public forwarded port origin and `MICROSOFT_REDIRECT_URI` to that origin plus `/api/auth/callback/microsoft`. Register that exact URI under the **Web** platform in Microsoft Entra.
 
+## Deploy to Vercel
+
+1. Import this GitHub repository in Vercel and select the `fresh-workspace` branch for the first deployment (or merge it into your production branch first).
+2. Keep the framework preset as **Next.js**. The default build command (`next build`) and output settings are sufficient; do not set a custom output directory.
+3. In **Project Settings → Environment Variables**, add these variables for the deployment environments you will use:
+   - `MICROSOFT_CLIENT_ID`: Microsoft Entra Application (client) ID.
+   - `MICROSOFT_CLIENT_SECRET`: a newly created client-secret **value**. Never commit it or paste it into chat.
+   - `MICROSOFT_AUTHORITY`: `https://login.microsoftonline.com/common`.
+   - `NEXT_PUBLIC_APP_URL`: the deployed Vercel origin, for example `https://your-project.vercel.app` (no trailing slash).
+   - `MICROSOFT_REDIRECT_URI`: `https://your-project.vercel.app/api/auth/callback/microsoft`.
+   - `SESSION_SECRET`: a unique random string of at least 32 characters.
+4. In Microsoft Entra → App registrations → your app → Authentication → **Web**, add the exact Vercel callback URL from step 3 as a Redirect URI. Keep the existing Codespaces URI only if you still use that environment.
+5. Redeploy after adding or changing environment variables. Vercel Preview and Production deployments can have different domains, so register each callback URL you actually use in Entra and set matching environment variables for that environment.
+
+The app uses the Node.js runtime for the Microsoft OAuth callback and encrypted session handling. Do not deploy it to the Edge runtime.
+
 ## Features
 
 - Microsoft authorization-code login with state validation.
