@@ -11,3 +11,55 @@
 
 .primary{display:inline-flex;align-items:center;text-decoration:none}
 .primary:disabled{opacity:.5;cursor:not-allowed}
+
+
+/* Mobile-first refinements */
+@media(max-width:650px){
+  .shell{padding:16px 12px calc(92px + env(safe-area-inset-bottom))}
+  .topbar{margin-bottom:24px;align-items:center}
+  .brand{gap:10px;min-width:0}
+  .logo{width:40px;height:40px;flex:0 0 40px;border-radius:12px}
+  .brand h1{font-size:14px;line-height:1.25}
+  .brand p{font-size:10px;line-height:1.35}
+  .status{flex:0 0 auto;font-size:10px;padding:7px 9px}
+  .hero{gap:14px;margin-bottom:18px}
+  .hero h2{font-size:29px;letter-spacing:-.8px}
+  .hero p{font-size:13px;line-height:1.55;max-width:34ch}
+  .hero .primary{justify-content:center;min-height:46px}
+  .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:18px 0}
+  .stat{min-width:0;padding:12px 9px;border-radius:14px}
+  .stat-head{font-size:9px;gap:4px;align-items:center}
+  .stat-head span:first-child{overflow-wrap:anywhere}
+  .stat strong{font-size:22px;margin-top:9px}
+  .stat small{display:block;font-size:9px;line-height:1.35;margin-top:3px}
+  .panel{padding:14px;border-radius:16px;margin-bottom:14px}
+  .panel-head{margin-bottom:12px}
+  .panel-head h3{font-size:14px}
+  .panel-head span{font-size:9px}
+  .random{padding:12px;gap:8px}
+  .random-address{font-size:12px;line-height:1.4}
+  .random-label{font-size:9px}
+  .copy{padding:8px 10px;font-size:10px}
+  .toolbar{margin:18px 0 12px;gap:10px}
+  .tabs{width:100%;padding-bottom:3px;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{padding:10px 13px;font-size:11px}
+  .search{width:100%;min-height:42px;font-size:13px}
+  .empty{padding:32px 14px}
+  .empty p{font-size:11px}
+  .bottom{padding:10px 8px calc(10px + env(safe-area-inset-bottom));gap:0;justify-content:space-around}
+  .navitem{min-width:76px;font-size:10px}
+  .navitem b{font-size:19px}
+  .note{font-size:10px}
+}
+@media(max-width:370px){
+  .brand h1{font-size:12px}
+  .brand p{font-size:9px}
+  .status{font-size:9px;padding:6px 7px}
+  .stat{padding:10px 7px}
+  .stat-head{font-size:8px}
+  .stat small{font-size:8px}
+  .random{align-items:flex-start;flex-direction:column}
+  .copy{align-self:flex-end}
+  .navitem{min-width:66px}
+}
