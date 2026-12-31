@@ -57,3 +57,30 @@ footer { display: flex; justify-content: space-between; padding: 22px 0 30px; bo
 .muted{color:#9aadc4;line-height:1.7;font-size:14px}.auth-form{display:grid;gap:17px;margin-top:28px}.auth-form label{display:grid;gap:8px;color:#c9d8e9;font-size:12px;font-weight:650}.auth-form input{width:100%;box-sizing:border-box;border:1px solid #294663;border-radius:10px;background:#0a1a2d;color:#eff6ff;padding:14px;font:inherit;outline:none}.auth-form input:focus{border-color:#65aaff;box-shadow:0 0 0 3px #3989e522}.auth-form button,.dashboard-shell button{border:0;border-radius:10px;background:#2878d5;color:white;padding:14px 18px;font-weight:750;cursor:pointer}.auth-form button:disabled{opacity:.6}.form-error{color:#ff9d9d;font-size:12px}.tiny{color:#758aa2;font-size:11px;line-height:1.6;margin-top:22px}
 .dashboard-shell{width:min(100% - 40px,960px);margin:auto;padding-bottom:60px}.topbar{height:82px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #1c344e}.user-chip{font-size:12px;color:#b8cbe0}.welcome{padding:64px 0 34px}.dashboard-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.panel{border:1px solid #203b5b;background:#0b1b2e;border-radius:16px;padding:24px}.panel-icon{font-size:11px;color:#69aaff;letter-spacing:2px}.panel h2{font-size:20px;margin:20px 0 8px}.panel p{font-size:13px;color:#9aadc4;line-height:1.7;min-height:44px}.status-pill{display:inline-block;margin-top:12px;padding:7px 10px;border:1px solid #294663;border-radius:99px;color:#86baff;font-size:10px}.dashboard-shell form{margin-top:28px}.dashboard-shell .secondary{background:#172b42;border:1px solid #294663}
 @media(max-width:650px){.auth-card{padding:26px 22px}.dashboard-grid{grid-template-columns:1fr}.dashboard-shell{width:calc(100% - 36px)}.welcome{padding:48px 0 24px}}
+
+
+.guest-shell{width:min(100% - 48px,1080px);min-height:100svh;margin:auto;display:flex;flex-direction:column}
+.guest-topbar{height:84px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+.guest-brand{display:flex;align-items:center;gap:12px;color:var(--text);text-decoration:none;font:800 18px Manrope,sans-serif;letter-spacing:-.5px}
+.guest-brand:first-letter{display:grid}
+.guest-brand{color:#83baff}
+.guest-brand span{color:var(--text)}
+.guest-label{display:flex;align-items:center;gap:9px;color:#9eb2c9;font-size:10px;letter-spacing:1.5px;font-weight:700}
+.guest-label i{width:7px;height:7px;border-radius:50%;background:#6daeff;box-shadow:0 0 12px #6daeff}
+.guest-content{width:min(100%,760px);padding:clamp(70px,13vh,132px) 0 70px;flex:1}
+.guest-eyebrow{color:#91b8e6;font-size:10px;font-weight:800;letter-spacing:2px}
+.guest-content h1{font:800 clamp(42px,7vw,68px)/1.08 Manrope,sans-serif;letter-spacing:-3.5px;margin:24px 0 18px}
+.guest-content h1 em{font-style:normal;color:#83baff}
+.guest-description{max-width:540px;color:var(--muted);font-size:15px;line-height:1.8}
+.guest-search{margin-top:38px;max-width:680px}
+.guest-search label{display:block;margin-bottom:10px;color:#b9cce1;font-size:12px;font-weight:700}
+.guest-search-row{display:flex;gap:10px;padding:7px;border:1px solid #294663;border-radius:14px;background:#0a1a2d}
+.guest-search-row input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#edf5ff;padding:12px;font:inherit;font-size:14px}
+.guest-search-row input::placeholder{color:#71869e}
+.guest-search-row button{border:0;border-radius:9px;padding:0 18px;background:#2878d5;color:#fff;font:700 13px 'DM Sans',sans-serif;cursor:pointer}
+.guest-search-row button span{margin-left:8px}
+.guest-message{margin-top:14px;color:#a9cfff;font-size:13px;line-height:1.6}
+.guest-note{margin-top:22px;color:#71869e;font-size:11px}
+.guest-footer{display:flex;justify-content:space-between;padding:22px 0 30px;border-top:1px solid var(--line);color:#71869e;font-size:10px;letter-spacing:1.2px}
+.guest-footer a{color:#91b8e6;text-decoration:none;letter-spacing:0}
+@media(max-width:620px){.guest-shell{width:calc(100% - 36px)}.guest-topbar{height:70px}.guest-content{padding:76px 0 55px}.guest-content h1{letter-spacing:-2.5px}.guest-description{font-size:14px}.guest-search-row{flex-direction:column;padding:8px}.guest-search-row input{padding:13px 11px}.guest-search-row button{min-height:46px}.guest-footer{font-size:9px}}
