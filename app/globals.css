@@ -48,3 +48,12 @@ footer { display: flex; justify-content: space-between; padding: 22px 0 30px; bo
   .feature-card h2 { margin-top: 16px; }
   footer { gap: 12px; font-size: 9px; }
 }
+
+
+.auth-shell{min-height:100svh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 0%,#163b66 0%,#071426 52%,#050d18 100%)}
+.auth-card{width:min(100%,440px);padding:34px;border:1px solid #203b5b;border-radius:22px;background:rgba(9,24,42,.94);box-shadow:0 28px 90px #0006}
+.brand{font-weight:800;letter-spacing:1.8px;color:#eef6ff;text-decoration:none}.brand span{color:#65aaff}
+.auth-card .brand{display:inline-block;margin-bottom:42px}.eyebrow{font-size:10px;font-weight:800;letter-spacing:2px;color:#69aaff}.auth-card h1,.welcome h1{font-size:clamp(32px,7vw,44px);line-height:1.1;letter-spacing:-1.8px;margin:10px 0}
+.muted{color:#9aadc4;line-height:1.7;font-size:14px}.auth-form{display:grid;gap:17px;margin-top:28px}.auth-form label{display:grid;gap:8px;color:#c9d8e9;font-size:12px;font-weight:650}.auth-form input{width:100%;box-sizing:border-box;border:1px solid #294663;border-radius:10px;background:#0a1a2d;color:#eff6ff;padding:14px;font:inherit;outline:none}.auth-form input:focus{border-color:#65aaff;box-shadow:0 0 0 3px #3989e522}.auth-form button,.dashboard-shell button{border:0;border-radius:10px;background:#2878d5;color:white;padding:14px 18px;font-weight:750;cursor:pointer}.auth-form button:disabled{opacity:.6}.form-error{color:#ff9d9d;font-size:12px}.tiny{color:#758aa2;font-size:11px;line-height:1.6;margin-top:22px}
+.dashboard-shell{width:min(100% - 40px,960px);margin:auto;padding-bottom:60px}.topbar{height:82px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #1c344e}.user-chip{font-size:12px;color:#b8cbe0}.welcome{padding:64px 0 34px}.dashboard-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.panel{border:1px solid #203b5b;background:#0b1b2e;border-radius:16px;padding:24px}.panel-icon{font-size:11px;color:#69aaff;letter-spacing:2px}.panel h2{font-size:20px;margin:20px 0 8px}.panel p{font-size:13px;color:#9aadc4;line-height:1.7;min-height:44px}.status-pill{display:inline-block;margin-top:12px;padding:7px 10px;border:1px solid #294663;border-radius:99px;color:#86baff;font-size:10px}.dashboard-shell form{margin-top:28px}.dashboard-shell .secondary{background:#172b42;border:1px solid #294663}
+@media(max-width:650px){.auth-card{padding:26px 22px}.dashboard-grid{grid-template-columns:1fr}.dashboard-shell{width:calc(100% - 36px)}.welcome{padding:48px 0 24px}}
