@@ -41,7 +41,8 @@ export async function GET(request: Request) {
           subject: item.subject || "(Tanpa subjek)",
           sender: item.from?.emailAddress?.address || "",
           senderName: item.from?.emailAddress?.name || "",
-          receivedAt: item.receivedDateTime, preview: item.bodyPreview || "",\n          codeText: item.body?.contentType === "html" ? stripHtml(item.body.content || "") : (item.body?.content || item.bodyPreview || ""),
+          receivedAt: item.receivedDateTime, preview: item.bodyPreview || "",
+          codeText: item.body?.contentType === "html" ? stripHtml(item.body.content || "") : (item.body?.content || item.bodyPreview || ""),
         });
       } catch { failedMailboxes += 1; }
     }));
