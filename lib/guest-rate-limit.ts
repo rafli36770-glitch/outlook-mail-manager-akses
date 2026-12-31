@@ -16,7 +16,7 @@ export async function enforceGuestRateLimit(request: Request, limit: number) {
   const rateKey = createHash("sha256").update(`${salt}:${ip}`).digest("hex");
   let rows: Array<GuestRateLimit>;
   try {
-    const rows = await sql`
+    rows = await sql`
       INSERT INTO public.guest_api_rate_limit (rate_key, window_started_at, request_count, updated_at)
       VALUES (${rateKey}, now(), 1, now())
       ON CONFLICT (rate_key) DO UPDATE SET
