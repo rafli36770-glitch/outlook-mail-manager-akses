@@ -22,6 +22,7 @@ Aplikasi web mobile-first untuk mengelola akses email Outlook dengan peran Admin
 Jalankan file SQL secara berurutan pada branch Neon yang dipakai aplikasi:
 1. `db/migrations/001_shared_mailbox.sql`
 2. `db/migrations/002_guest_api_rate_limit.sql`
+3. `db/migrations/003_legacy_mailbox_reconnect.sql`
 
 Jalankan migrasi sebelum deployment aplikasi yang memakai versi kode ini.
 
