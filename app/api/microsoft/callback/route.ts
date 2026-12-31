@@ -12,25 +12,25 @@ export async function GET(request: Request) {
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");
   const oauthError = url.searchParams.get("error");
-  const cookieState = request.headers.get("cookie")
-    ?.split(";")
-    .map((part) => part.trim())
-    .find((part) => part.startsWith("mail_oauth_state="))
-    ?.slice("mail_oauth_state=".length);
+  const cookies = request.headers.get("cookie")?.split(";").map((part) => part.trim()) || [];
+  const cookieState = cookies.find((part) => part.startsWith("mail_oauth_state="))?.slice("mail_oauth_state=".length);
+  const codeVerifier = cookies.find((part) => part.startsWith("mail_oauth_verifier="))?.slice("mail_oauth_verifier=".length);
 
   const fail = (message: string) => {
     const response = NextResponse.redirect(new URL(`/dashboard?microsoft_error=${encodeURIComponent(message)}`, request.url));
     response.cookies.delete("mail_oauth_state");
+    response.cookies.delete("mail_oauth_verifier");
     return response;
   };
 
   if (!(await getAdminSession())) {
     const response = NextResponse.redirect(new URL("/auth/sign-in", request.url));
     response.cookies.delete("mail_oauth_state");
+    response.cookies.delete("mail_oauth_verifier");
     return response;
   }
   if (oauthError) return fail("Login Microsoft dibatalkan atau ditolak. Coba hubungkan ulang.");
-  if (!code || !state || !cookieState || state !== cookieState) return fail("Validasi OAuth Microsoft gagal. Coba hubungkan ulang.");
+  if (!code || !state || !cookieState || !codeVerifier || state !== cookieState) return fail("Validasi OAuth Microsoft gagal. Coba hubungkan ulang.");
 
   const clientId = process.env.MICROSOFT_CLIENT_ID;
   const clientSecret = process.env.MICROSOFT_CLIENT_SECRET;
@@ -44,6 +44,7 @@ export async function GET(request: Request) {
       client_secret: clientSecret,
       grant_type: "authorization_code",
       code,
+      code_verifier: codeVerifier,
       redirect_uri: redirectUri,
       scope: "openid profile email offline_access User.Read Mail.Read",
     });
@@ -78,6 +79,7 @@ export async function GET(request: Request) {
 
     const response = NextResponse.redirect(new URL("/dashboard?microsoft=connected", request.url));
     response.cookies.delete("mail_oauth_state");
+    response.cookies.delete("mail_oauth_verifier");
     return response;
   } catch {
     return fail("Koneksi Microsoft gagal diproses. Coba hubungkan ulang.");
