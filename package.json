@@ -9,13 +9,17 @@
     "lint": "eslint ."
   },
   "dependencies": {
+    "@azure/msal-node": "^3.7.3",
     "lucide-react": "^0.468.0",
     "next": "^15.1.0",
+    "pg": "^8.13.1",
+    "server-only": "^0.0.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
+    "@types/pg": "^8.11.10",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "eslint": "^9.17.0",
