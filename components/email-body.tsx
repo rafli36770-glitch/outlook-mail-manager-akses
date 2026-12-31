@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 type Match = { start: number; end: number; value: string; label: string };
 
 function findCodes(body: string): Match[] {
@@ -17,7 +19,7 @@ function findCodes(body: string): Match[] {
 export default function EmailBody({ body }: { body: string }) {
   const matches = findCodes(body);
   if (!matches.length) return <>{body}</>;
-  const parts: React.ReactNode[] = [];
+  const parts: ReactNode[] = [];
   let cursor = 0;
   for (const [index, match] of matches.entries()) {
     if (match.start < cursor) continue;
