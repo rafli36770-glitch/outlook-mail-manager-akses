@@ -13,6 +13,11 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [activeNav, setActiveNav] = useState("Dashboard");
+  const [composeOpen, setComposeOpen] = useState(false);
+  const [to, setTo] = useState("");
+  const [subject, setSubject] = useState("");
+  const [body, setBody] = useState("");
+  const [sending, setSending] = useState(false);
 
   const loadAccount = useCallback(async () => {
     try {
@@ -43,6 +48,18 @@ export default function Home() {
     return haystack.includes(query.toLowerCase());
   }), [messages, query]);
 
+  async function sendMail(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setSending(true); setError("");
+    try {
+      const response = await fetch("/api/mail/send", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ to, subject, body }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Email gagal dikirim.");
+      setComposeOpen(false); setTo(""); setSubject(""); setBody("");
+      if (folder === "sentitems") await loadAccount();
+    } catch (e) { setError(e instanceof Error ? e.message : "Email gagal dikirim."); }
+    finally { setSending(false); }
+  }
+
   async function disconnect() {
     await fetch("/api/auth/logout", { method: "POST" });
     setAccount({ connected: false });
@@ -65,6 +82,8 @@ export default function Home() {
         <div className="stat"><div className="stat-head"><span>Unread</span><span>●</span></div><strong>{unread}</strong><small>In current folder</small></div>
       </section>
       <section className="panel"><div className="panel-head"><h3>⚡ Random Email</h3><span>QUICK ACCESS</span></div><div className="random"><div><div className="random-label">CONNECTED MAILBOX</div><div className="random-address">{account.connected ? account.email : "Connect an Outlook account first"}</div></div><button className="copy" onClick={() => void loadAccount()} disabled={!account.connected}>↻ Refresh</button></div></section>
+      {account.connected && <div style={{display:"flex",justifyContent:"flex-end",margin:"18px 0"}}><button className="primary" onClick={() => setComposeOpen(!composeOpen)}>＋ New email</button></div>}
+      {composeOpen && <form className="panel" onSubmit={sendMail} style={{display:"grid",gap:12}}><div className="panel-head"><h3>Compose email</h3><span>MICROSOFT OUTLOOK</span></div><input className="search" style={{width:"100%"}} type="email" required placeholder="Recipient email" value={to} onChange={(e) => setTo(e.target.value)}/><input className="search" style={{width:"100%"}} required placeholder="Subject" value={subject} onChange={(e) => setSubject(e.target.value)}/><textarea className="search" style={{width:"100%",minHeight:110,resize:"vertical"}} required placeholder="Write your message..." value={body} onChange={(e) => setBody(e.target.value)}/><div style={{display:"flex",justifyContent:"flex-end",gap:8}}><button className="tab" type="button" onClick={() => setComposeOpen(false)}>Cancel</button><button className="primary" disabled={sending}>{sending ? "Sending…" : "Send email"}</button></div></form>}
       <div className="toolbar"><div className="tabs">{folders.map((item) => <button key={item.id} className={folder === item.id ? "tab active" : "tab"} onClick={() => setFolder(item.id)}>{item.label}</button>)}</div><input className="search" placeholder="⌕  Search emails..." value={query} onChange={(e) => setQuery(e.target.value)}/></div>
       <section className="panel"><div className="panel-head"><h3>{folders.find((item) => item.id === folder)?.label}</h3><span>{loading ? "LOADING…" : `${filtered.length} MESSAGES`}</span></div>
         {error && <p style={{color:"#ff9b9b",fontSize:13}}>{error}</p>}
