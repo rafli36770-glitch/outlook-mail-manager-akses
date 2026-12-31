@@ -8,12 +8,16 @@ const fmtDate = (value: string) => value ? new Date(value).toLocaleString("id-ID
 
 export default function Home() {
   const [role, setRole] = useState<"admin" | "guest">("guest");
-  const [authenticated, setAuthenticated] = useState(false);\n  const [guestAuthorized, setGuestAuthorized] = useState(false);\n  const [guestCode, setGuestCode] = useState("");\n  const [guestError, setGuestError] = useState("");
+  const [authenticated, setAuthenticated] = useState(false);
+  const [guestAuthorized, setGuestAuthorized] = useState(false);
+  const [guestCode, setGuestCode] = useState("");
+  const [guestError, setGuestError] = useState("");
   const [checkingSession, setCheckingSession] = useState(true);
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState("");
   const [accounts, setAccounts] = useState<Account[]>([]);
-  const [selected, setSelected] = useState<string | null>(null);\n  const [filter, setFilter] = useState<"all" | "available" | "used" | "offline">("all");
+  const [selected, setSelected] = useState<string | null>(null);
+  const [filter, setFilter] = useState<"all" | "available" | "used" | "offline">("all");
   const [messages, setMessages] = useState<Message[]>([]);
   const [query, setQuery] = useState("");
   const [searched, setSearched] = useState(false);
@@ -23,7 +27,8 @@ export default function Home() {
   const [openMessage, setOpenMessage] = useState<string | null>(null);
 
   const picked = accounts.find(a => a.id === selected);
-  const connectedCount = useMemo(() => accounts.filter(a => a.status === "CONNECTED").length, [accounts]);\n  const visibleAccounts = useMemo(() => accounts.filter(a => filter === "all" || (filter === "available" && a.status === "CONNECTED" && !a.otpReceived) || (filter === "used" && a.status === "CONNECTED" && a.otpReceived) || (filter === "offline" && a.status !== "CONNECTED")), [accounts, filter]);
+  const connectedCount = useMemo(() => accounts.filter(a => a.status === "CONNECTED").length, [accounts]);
+  const visibleAccounts = useMemo(() => accounts.filter(a => filter === "all" || (filter === "available" && a.status === "CONNECTED" && !a.otpReceived) || (filter === "used" && a.status === "CONNECTED" && a.otpReceived) || (filter === "offline" && a.status !== "CONNECTED")), [accounts, filter]);
 
   useEffect(() => {
     fetch("/api/admin/session").then(r => r.json()).then(d => {
@@ -51,7 +56,14 @@ export default function Home() {
   }
   useEffect(() => { if (authenticated && role === "admin" && selected) loadInbox(selected); else setMessages([]); }, [authenticated, role, selected]);
 
-  async function guestAccess(e: React.FormEvent) {\n    e.preventDefault(); setGuestError("");\n    const response = await fetch("/api/guest/access", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accessCode: guestCode }) });\n    const data = await response.json();\n    if (!response.ok) { setGuestError(data.error || "Kode akses gagal."); return; }\n    setGuestAuthorized(true); setGuestCode(""); setNotice("Akses tim berhasil.");\n  }\n  async function login(e: React.FormEvent) {
+  async function guestAccess(e: React.FormEvent) {
+    e.preventDefault(); setGuestError("");
+    const response = await fetch("/api/guest/access", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accessCode: guestCode }) });
+    const data = await response.json();
+    if (!response.ok) { setGuestError(data.error || "Kode akses gagal."); return; }
+    setGuestAuthorized(true); setGuestCode(""); setNotice("Akses tim berhasil.");
+  }
+  async function login(e: React.FormEvent) {
     e.preventDefault(); setLoginError("");
     const response = await fetch("/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }) });
     const data = await response.json();
