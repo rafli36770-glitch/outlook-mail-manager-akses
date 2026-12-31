@@ -30,7 +30,7 @@ export async function GET(request: Request) {
   const codeVerifier = cookies.find((part) => part.startsWith("mail_oauth_verifier="))?.slice("mail_oauth_verifier=".length);
 
   const fail = (message: string) => {
-    const response = NextResponse.redirect(new URL(`/dashboard?microsoft_error=${encodeURIComponent(message)}`, request.url));
+    const response = NextResponse.redirect(new URL(`/dashboard/mailboxes?microsoft_error=${encodeURIComponent(message)}`, request.url));
     response.cookies.delete("mail_oauth_state");
     response.cookies.delete("mail_oauth_verifier");
     return response;
@@ -140,7 +140,7 @@ export async function GET(request: Request) {
           updated_at = now()`;
     }
 
-    const response = NextResponse.redirect(new URL("/dashboard?microsoft=connected", request.url));
+    const response = NextResponse.redirect(new URL("/dashboard/mailboxes?microsoft=connected", request.url));
     response.cookies.delete("mail_oauth_state");
     response.cookies.delete("mail_oauth_verifier");
     return response;
