@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Activity, Check, ChevronRight, CircleHelp, Copy, Inbox, LayoutDashboard, Link2, LogOut, Mail, Menu, Search, Shuffle, Unplug, Users, X } from "lucide-react";
 
 type Account = { id: string; email: string; displayName: string; status: string; lastSyncedAt?: string; otpReceived?: boolean };
@@ -56,14 +56,14 @@ export default function Home() {
   }
   useEffect(() => { if (authenticated && role === "admin" && selected) loadInbox(selected); else setMessages([]); }, [authenticated, role, selected]);
 
-  async function guestAccess(e: React.FormEvent) {
+  async function guestAccess(e: FormEvent) {
     e.preventDefault(); setGuestError("");
     const response = await fetch("/api/guest/access", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accessCode: guestCode }) });
     const data = await response.json();
     if (!response.ok) { setGuestError(data.error || "Kode akses gagal."); return; }
     setGuestAuthorized(true); setGuestCode(""); setNotice("Akses tim berhasil.");
   }
-  async function login(e: React.FormEvent) {
+  async function login(e: FormEvent) {
     e.preventDefault(); setLoginError("");
     const response = await fetch("/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }) });
     const data = await response.json();
@@ -78,7 +78,7 @@ export default function Home() {
     try { await navigator.clipboard.writeText(value); setNotice(label + " berhasil disalin."); }
     catch { setNotice("Gagal menyalin. Pastikan browser mengizinkan clipboard."); }
   }
-  async function search(e: React.FormEvent) {
+  async function search(e: FormEvent) {
     e.preventDefault();
     if (query.trim().length < 2) { setNotice("Masukkan minimal 2 karakter untuk mencari."); return; }
     setLoading(true); setSearched(true); setOpenMessage(null);
