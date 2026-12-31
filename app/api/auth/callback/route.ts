@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { msalClient, redirectUri, loginScopes } from "@/lib/msal";
+import { getMsalClient, redirectUri, loginScopes } from "@/lib/msal";
 import { getMailSession } from "@/lib/session";
 
 export const runtime = "nodejs";
@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const result = await msalClient.acquireTokenByCode({
+    const result = await getMsalClient().acquireTokenByCode({
       code,
       scopes: loginScopes,
       redirectUri,
