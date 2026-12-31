@@ -15,13 +15,17 @@ export async function GET() {
   if (!(await isAdmin())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
     const result = await db().query('SELECT id,email,"displayName",status,"lastSyncedAt","homeAccountId","tokenCache" FROM "MailAccount" ORDER BY "createdAt" DESC');
-    const accounts = await Promise.all(result.rows.map(async (a: any) => {
-      let otpReceived = false;
-      if (a.status === "CONNECTED") {
-        try { otpReceived = hasOtpMessage(await graphMessages(a)); } catch { /* status koneksi tetap ditampilkan; inbox akan memberi detail error */ }
-      }
-      return { id: a.id, email: a.email, displayName: a.displayName, status: a.status, lastSyncedAt: a.lastSyncedAt, otpReceived };
-    }));
+    const accounts: any[] = [];
+    for (let i = 0; i < result.rows.length; i += 5) {
+      const batch = await Promise.all(result.rows.slice(i, i + 5).map(async (a: any) => {
+        let otpReceived = false;
+        if (a.status === "CONNECTED") {
+          try { otpReceived = hasOtpMessage(await graphMessages(a)); } catch { /* status koneksi tetap ditampilkan */ }
+        }
+        return { id: a.id, email: a.email, displayName: a.displayName, status: a.status, lastSyncedAt: a.lastSyncedAt, otpReceived };
+      }));
+      accounts.push(...batch);
+    }
     return NextResponse.json({ accounts });
   } catch (e) { return NextResponse.json({ error: safeError(e) }, { status: 500 }); }
 }
