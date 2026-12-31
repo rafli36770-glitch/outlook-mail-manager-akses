@@ -43,11 +43,11 @@ export default function EmailBody({ body }: { body: string }) {
   return <div className="detected-codes">
     {otpCodes.length>0 && <section className="detected-code-group otp-group" aria-label="Kode OTP">
       <strong className="detected-code-heading">KODE OTP</strong>
-      {otpCodes.map((code,index)=><button type="button" className="detected-code otp-code" key={index} onClick={()=>void copyCode(code.value)} title="Salin kode OTP"><span>{code.value}</span><small>Salin OTP</small></button>)}
+      {otpCodes.map((code,index)=><button type="button" className="detected-code otp-code" style={{padding:"12px 16px"}} key={index} onClick={()=>void copyCode(code.value)} title="Salin kode OTP"><span style={{fontSize:"2rem",letterSpacing:"3px"}}>{code.value}</span><small>Salin OTP</small></button>)}
     </section>}
     {referralCodes.length>0 && <section className="detected-code-group referral-group" aria-label="Kode referral">
       <strong className="detected-code-heading">KODE REFERRAL</strong>
-      {referralCodes.map((code,index)=><button type="button" className="detected-code referral-code" key={index} onClick={()=>void copyCode(code.value)} title="Salin kode referral"><span>{code.value}</span><small>Salin</small></button>)}
+      {referralCodes.map((code,index)=><button type="button" className="detected-code referral-code" style={{padding:"7px 10px"}} key={index} onClick={()=>void copyCode(code.value)} title="Salin kode referral"><span style={{fontSize:"1rem",letterSpacing:"1px"}}>{code.value}</span><small>Salin</small></button>)}
     </section>}
     <div className="email-body-content">{parts}</div>
   </div>;
