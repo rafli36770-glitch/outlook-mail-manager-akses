@@ -19,10 +19,11 @@ export async function GET() {
     for (let i = 0; i < result.rows.length; i += 5) {
       const batch = await Promise.all(result.rows.slice(i, i + 5).map(async (a: any) => {
         let otpReceived = false;
+        let status = a.status;
         if (a.status === "CONNECTED") {
-          try { otpReceived = hasOtpMessage(await graphMessages(a)); } catch { /* status koneksi tetap ditampilkan */ }
+          try { otpReceived = hasOtpMessage(await graphMessages(a)); } catch { status = "ERROR"; }
         }
-        return { id: a.id, email: a.email, displayName: a.displayName, status: a.status, lastSyncedAt: a.lastSyncedAt, otpReceived };
+        return { id: a.id, email: a.email, displayName: a.displayName, status, lastSyncedAt: a.lastSyncedAt, otpReceived };
       }));
       accounts.push(...batch);
     }
