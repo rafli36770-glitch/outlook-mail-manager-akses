@@ -15,6 +15,7 @@ export default function AdminMailboxes() {
   const [selected, setSelected] = useState<Detail | null>(null);
   const [searching, setSearching] = useState(false);
   const [opening, setOpening] = useState(false);
+  const [sortOrder, setSortOrder] = useState<"newest" | "oldest" | "sender" | "subject">("newest");
 
   async function load() {
     setBusy(true);
@@ -68,6 +69,18 @@ export default function AdminMailboxes() {
     finally { setSearching(false); }
   }
 
+  function hideResult(mail: Mail) {
+    setResults((current) => current.filter((item) => !(item.mailboxId === mail.mailboxId && item.id === mail.id)));
+    if (selected?.id === mail.id) setSelected(null);
+  }
+
+  const sortedResults = [...results].sort((a, b) => {
+    if (sortOrder === "oldest") return a.receivedAt.localeCompare(b.receivedAt);
+    if (sortOrder === "sender") return a.sender.localeCompare(b.sender, "id");
+    if (sortOrder === "subject") return a.subject.localeCompare(b.subject, "id");
+    return b.receivedAt.localeCompare(a.receivedAt);
+  });
+
   async function openMessage(mail: Mail) {
     setOpening(true); setMessage("");
     try {
@@ -94,10 +107,16 @@ export default function AdminMailboxes() {
     <div className="admin-inbox">
       <div className="admin-section-heading"><div><p className="eyebrow">PESAN OUTLOOK</p><h2>Cari dan baca email</h2></div></div>
       <form className="admin-search-form" onSubmit={search}><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cari subjek, alamat, atau kode..." /><button disabled={searching}>{searching ? "Mencari..." : "Cari email"}</button></form>
-      {results.length > 0 && <div className="mailbox-list">{results.map((mail) => <button className="email-result" key={mail.mailboxId + mail.id} onClick={() => void openMessage(mail)}>
-        <span className="email-result-top"><strong>{mail.subject}</strong><time>{new Date(mail.receivedAt).toLocaleString("id-ID")}</time></span>
-        <span className="email-sender">{mail.senderName ? mail.senderName + " · " : ""}{mail.sender}</span><span className="email-preview">{mail.preview}</span><span className="email-mailbox">Mailbox: {mail.mailboxEmail}</span>
-      </button>)}</div>}
+      {results.length > 0 && <>
+        <div className="admin-result-toolbar"><span className="muted">{results.length} hasil ditemukan</span><label>Urutkan <select value={sortOrder} onChange={(e) => setSortOrder(e.target.value as typeof sortOrder)}><option value="newest">Terbaru</option><option value="oldest">Terlama</option><option value="sender">Pengirim A–Z</option><option value="subject">Subjek A–Z</option></select></label></div>
+        <div className="mailbox-list">{sortedResults.map((mail) => <article className="admin-email-row" key={mail.mailboxId + mail.id}>
+          <button className="email-result" onClick={() => void openMessage(mail)}>
+            <span className="email-result-top"><strong>{mail.subject}</strong><time>{new Date(mail.receivedAt).toLocaleString("id-ID")}</time></span>
+            <span className="email-sender">{mail.senderName ? mail.senderName + " · " : ""}{mail.sender}</span><span className="email-preview">{mail.preview}</span><span className="email-mailbox">Mailbox: {mail.mailboxEmail}</span>
+          </button>
+          <button className="remove-mailbox" type="button" aria-label={`Hilangkan ${mail.subject} dari daftar`} title="Hilangkan dari daftar Admin" onClick={() => hideResult(mail)}>×</button>
+        </article>)}</div>
+      </>}
       {opening && <p className="muted">Membuka email...</p>}
       {selected && <article className="email-detail">
         <div className="detail-actions"><button className="back-button" onClick={() => setSelected(null)}>← Kembali</button><button className="copy-button" onClick={() => void copy(selected.body, "Isi email")}>Salin isi email</button></div>
