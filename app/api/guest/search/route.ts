@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { getMailboxAccessToken } from "@/lib/microsoft-mail";
+import { enforceGuestRateLimit } from "@/lib/guest-rate-limit";
 
 export const runtime = "nodejs";
 
 export async function GET(request: Request) {
+  const limited = await enforceGuestRateLimit(request, 12);
+  if (limited) return limited;
+
   const query = new URL(request.url).searchParams.get("q")?.trim() || "";
   if (query.length < 2 || query.length > 160) return NextResponse.json({ error: "Masukkan minimal 2 karakter pencarian." }, { status: 400 });
   const mailboxes = await sql`SELECT id, email, display_name, encrypted_refresh_token FROM public.shared_mailbox WHERE is_shared = true ORDER BY created_at DESC LIMIT 20`;
@@ -12,7 +16,7 @@ export async function GET(request: Request) {
   for (const mailbox of mailboxes) {
     try {
       const accessToken = await getMailboxAccessToken(mailbox as { id: string; email: string; display_name: string; encrypted_refresh_token: string });
-      const search = `"${query.replace(/["\\]/g, " ").slice(0, 140)}"`;
+      const search = `"${query.replace(/["\\\\]/g, " ").slice(0, 140)}"`;
       const graphUrl = new URL("https://graph.microsoft.com/v1.0/me/messages");
       graphUrl.searchParams.set("$search", search);
       graphUrl.searchParams.set("$top", "15");
@@ -33,5 +37,5 @@ export async function GET(request: Request) {
     } catch { /* An unavailable mailbox must not break results from other shared mailboxes. */ }
   }
   results.sort((a, b) => String(b.receivedAt).localeCompare(String(a.receivedAt)));
-  return NextResponse.json({ messages: results.slice(0, 60) });
+  return NextResponse.json({ messages: results.slice(0, 60) }, { headers: { "Cache-Control": "no-store" } });
 }
