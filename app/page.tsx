@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Activity, ArrowDownUp, Check, ChevronDown, ChevronRight, CircleHelp, Inbox, LayoutDashboard, Link2, LogOut, Mail, Menu, Search, Settings, Shuffle, Unplug, Users, X } from "lucide-react";
+import { Activity, ArrowDownUp, Check, ChevronDown, ChevronRight, CircleHelp, Copy, Inbox, LayoutDashboard, Link2, LogOut, Mail, Menu, Search, Settings, Shuffle, Unplug, Users, X } from "lucide-react";
 
 type Account = { id: number; email: string; status: "available" | "used" | "offline" };
 const initialAccounts: Account[] = [
@@ -33,7 +33,7 @@ export default function Home() {
     setNotice("Mailbox contoh dipilih: " + next.email);
   }
 
-  function connectDemo() {
+  async function copyMail(value: string, label: string) {\n    try { await navigator.clipboard.writeText(value); setNotice(label + " berhasil disalin."); }\n    catch { setNotice("Gagal menyalin. Periksa izin clipboard browser."); }\n  }\n\n  function connectDemo() {
     setNotice("Tampilan koneksi siap. Integrasi Microsoft OAuth belum diaktifkan.");
   }
 
@@ -63,10 +63,10 @@ export default function Home() {
             <section className="leftColumn">
               <div className="statsCard"><div className="statIcon"><Mail size={25}/></div><div><span>MAILBOX TERDAFTAR</span><strong>{accounts.length} <small>akun contoh</small></strong></div><div className="statDivider"/><div className="statMeta"><span>TERSEDIA</span><b>{accounts.filter(a=>a.status==="available").length}</b></div></div>
               <div className="card connectionCard"><div className="cardHeading"><div><span className="eyebrow">KONEKSI MICROSOFT</span><h2>Kelola Outlook</h2></div><span className="softTag">Belum terhubung</span></div><p>Hubungkan akun Microsoft yang memang Anda miliki atau berwenang kelola.</p><div className="buttonRow"><button className="primaryButton" onClick={connectDemo}><Link2 size={17}/> Hubungkan Outlook</button><button className="dangerButton" onClick={disconnectDemo}><Unplug size={17}/> Putuskan</button></div></div>
-              <div className="card randomCard"><div className="cardHeading"><div><span className="eyebrow">PEMILIHAN MAILBOX</span><h2>Ambil Akun Random</h2></div><div className="roundIcon"><Shuffle size={19}/></div></div><p>Memilih satu mailbox contoh yang berstatus tersedia.</p><button className="primaryButton fullButton" onClick={randomAccount}><Shuffle size={17}/> Ambil Akun Random</button>{picked && <div className="selectedBox"><span>Terpilih</span><b>{picked.email}</b></div>}</div>
+              <div className="card randomCard"><div className="cardHeading"><div><span className="eyebrow">PEMILIHAN MAILBOX</span><h2>Ambil Akun Random</h2></div><div className="roundIcon"><Shuffle size={19}/></div></div><p>Memilih satu mailbox contoh yang berstatus tersedia.</p><button className="primaryButton fullButton" onClick={randomAccount}><Shuffle size={17}/> Ambil Akun Random</button>{picked && <div className="selectedBox"><span>Terpilih</span><b>{picked.email}</b><button className="copyButton" onClick={() => copyMail(picked.email, "Alamat mail")}><Copy size={14}/> Salin Mail</button></div>}</div>
               <div className="card accountCard"><div className="cardHeading"><div><span className="eyebrow">MAILBOX</span><h2>Daftar Akun</h2></div><span className="countTag">{visibleAccounts.length} akun</span></div><div className="filterRow">{(["all","available","used","offline"] as const).map(f=><button key={f} className={filter===f?"filterChip selected":"filterChip"} onClick={()=>setFilter(f)}>{f==="all"?"Semua":f==="available"?"Belum dipakai":f==="used"?"Sudah dipakai":"Terputus"}</button>)}</div><div className="accountList">{visibleAccounts.map(a=><button key={a.id} className={selected===a.id?"accountRow chosen":"accountRow"} onClick={()=>setSelected(a.id)}><span className="mailAvatar"><Mail size={17}/></span><span className="accountText"><b>{a.email}</b><small>{labels[a.status]}</small></span><span className={"stateDot "+a.status}/><ChevronRight size={17}/></button>)}</div></div>
             </section>
-            <section className="card inboxCard"><div className="inboxHeader"><div className="inboxTitle"><div className="roundIcon"><Inbox size={20}/></div><div><h2>Inbox</h2><span>{picked?.email ?? "Pilih mailbox"}</span></div></div><button className="iconButton" title="Segarkan contoh inbox"><Activity size={18}/></button></div><div className="notice"><CircleHelp size={17}/><span>{notice}</span></div><div className="emptyInbox"><div className="emptyIcon"><Inbox size={34}/></div><h3>Inbox belum terhubung</h3><p>Email akan ditampilkan setelah integrasi Microsoft Graph dan izin akses selesai dikonfigurasi.</p></div></section>
+            <section className="card inboxCard"><div className="inboxHeader"><div className="inboxTitle"><div className="roundIcon"><Inbox size={20}/></div><div><h2>Inbox</h2><span>{picked?.email ?? "Pilih mailbox"}</span></div></div><button className="iconButton" title="Segarkan contoh inbox"><Activity size={18}/></button></div><div className="notice"><CircleHelp size={17}/><span>{notice}</span></div><div className="emptyInbox"><div className="emptyIcon"><Inbox size={34}/></div><h3>Inbox belum terhubung</h3><p>Email akan ditampilkan setelah integrasi Microsoft Graph dan izin akses selesai dikonfigurasi. Nantinya setiap pesan punya tombol Salin Isi Email untuk menyalin kode OTP, referral, dan teks pesan.</p></div></section>
           </div>
         ) : (
           <section className="guestPanel">
