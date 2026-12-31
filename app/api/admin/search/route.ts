@@ -11,8 +11,9 @@ export async function GET(request: Request) {
   if (!session) return NextResponse.json({ error: "Tidak diizinkan." }, { status: 401 });
   const query = new URL(request.url).searchParams.get("q")?.trim() || "";
   if (query.length < 2 || query.length > 160) return NextResponse.json({ error: "Masukkan minimal 2 karakter pencarian." }, { status: 400 });
-  const mailboxes = await sql`SELECT id, email, display_name, encrypted_refresh_token FROM public.shared_mailbox WHERE admin_user_id = ${session.user.id} AND connection_status = 'connected' AND encrypted_refresh_token IS NOT NULL ORDER BY created_at DESC LIMIT 20`;
+  const mailboxes = await sql`SELECT id, email, display_name, encrypted_refresh_token FROM public.shared_mailbox WHERE admin_user_id = ${session.user.id} AND connection_status = 'connected' AND encrypted_refresh_token IS NOT NULL ORDER BY created_at DESC`;
   const messages: Array<Record<string, unknown>> = [];
+  let failedMailboxes = 0;
   const search = `"${query.replace(/["\\\\]/g, " ").slice(0, 140)}"`;
 
   for (let index = 0; index < mailboxes.length; index += 5) {
@@ -25,7 +26,7 @@ export async function GET(request: Request) {
         url.searchParams.set("$top", "15");
         url.searchParams.set("$select", "id,subject,from,receivedDateTime,bodyPreview");
         const response = await fetch(url, { headers: { authorization: `Bearer ${accessToken}`, ConsistencyLevel: "eventual" }, cache: "no-store" });
-        if (!response.ok) return;
+        if (!response.ok) { failedMailboxes += 1; return; }
         const data = await response.json();
         for (const item of data.value || []) messages.push({
           id: item.id,
@@ -37,10 +38,10 @@ export async function GET(request: Request) {
           receivedAt: item.receivedDateTime,
           preview: item.bodyPreview || "",
         });
-      } catch { /* Continue searching other admin mailboxes. */ }
+      } catch { failedMailboxes += 1; /* Continue searching other admin mailboxes. */ }
     }));
   }
 
   messages.sort((a, b) => String(b.receivedAt).localeCompare(String(a.receivedAt)));
-  return NextResponse.json({ messages: messages.slice(0, 60) }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ messages: messages.slice(0, 60), failedMailboxes }, { headers: { "Cache-Control": "no-store" } });
 }
