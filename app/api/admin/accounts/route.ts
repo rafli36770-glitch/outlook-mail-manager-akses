@@ -7,7 +7,7 @@ function hasOtpMessage(messages: any[]) {
     const body = String(m.body || "").toLowerCase();
     const trustedSender = /facebookmail\.com|meta\.com/.test(sender);
     const codeContext = /verification|security|login|one.time|kode|code|konfirmasi|masuk/.test(subject + " " + body);
-    const numericCode = /\b\\d{4,8}\b/.test(body);
+    const numericCode = /\b\d{4,8}\b/.test(body);
     return (trustedSender || /verification code|security code|one.time password/.test(subject)) && codeContext && numericCode;
   });
 }
