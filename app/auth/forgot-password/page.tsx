@@ -14,7 +14,7 @@ export default function ForgotPasswordPage() {
     try {
       const result = await authClient.requestPasswordReset({
         email,
-        redirectTo: "/auth/reset-password",
+        redirectTo: window.location.origin + "/auth/reset-password",
       });
       if (result.error) throw new Error(result.error.message || "Permintaan gagal dikirim.");
       setMessage("Jika alamat email terdaftar, instruksi reset kata sandi akan dikirim. Periksa inbox dan folder spam.");
