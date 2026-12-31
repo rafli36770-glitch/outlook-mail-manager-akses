@@ -77,6 +77,15 @@ export default function AdminMailboxes() {
     } finally { setBusy(false); }
   }
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const microsoftError = params.get("microsoft_error");
+    const connected = params.get("microsoft") === "connected";
+    if (microsoftError) setMessage(microsoftError);
+    else if (connected) setMessage("Outlook berhasil dihubungkan.");
+    if (microsoftError || connected) window.history.replaceState({}, "", window.location.pathname);
+  }, []);
+
   useEffect(() => { void load(); }, []);
 
   async function toggle(box: Mailbox) {
