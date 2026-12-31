@@ -22,7 +22,8 @@ export default function GuestPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Pencarian gagal.");
       setMessages(data.messages || []);
-      if (!data.messages?.length) setNotice("Tidak ada email yang cocok pada mailbox yang dibagikan.");
+      if (data.failedMailboxes > 0) setNotice(`${data.failedMailboxes} mailbox sedang gagal diakses. Hasil pencarian mungkin belum lengkap.`);
+      else if (!data.messages?.length) setNotice("Tidak ada email yang cocok pada mailbox yang dibagikan.");
     } catch (error) { setNotice(error instanceof Error ? error.message : "Pencarian gagal."); }
     finally { setLoading(false); }
   }
