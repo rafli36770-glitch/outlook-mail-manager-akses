@@ -1,28 +1,82 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
-const folders = ["Inbox", "Sent", "Draft", "Archive"];
+type Message = { id: string; subject?: string; from?: { emailAddress?: { name?: string; address?: string } }; receivedDateTime?: string; bodyPreview?: string; isRead?: boolean };
+type Account = { connected: boolean; email?: string | null; name?: string | null };
+const folders = [{ label: "Inbox", id: "inbox" }, { label: "Sent", id: "sentitems" }, { label: "Draft", id: "drafts" }, { label: "Archive", id: "archive" }];
+
 export default function Home() {
-  const [folder, setFolder] = useState("Inbox");
+  const [account, setAccount] = useState<Account>({ connected: false });
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [folder, setFolder] = useState("inbox");
   const [query, setQuery] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const [activeNav, setActiveNav] = useState("Dashboard");
-  const visibleFolders = useMemo(() => folders.filter((item) => item.toLowerCase().includes(query.toLowerCase())), [query]);
+
+  const loadAccount = useCallback(async () => {
+    try {
+      const response = await fetch("/api/auth/session", { cache: "no-store" });
+      const data = await response.json();
+      setAccount(data);
+      if (data.connected) {
+        setLoading(true);
+        const mailResponse = await fetch(`/api/mail?folder=${folder}`, { cache: "no-store" });
+        const mailData = await mailResponse.json();
+        if (!mailResponse.ok) throw new Error(mailData.error || "Tidak bisa mengambil email.");
+        setMessages(mailData.messages || []);
+        setError("");
+      } else {
+        setMessages([]);
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Terjadi kesalahan.");
+    } finally {
+      setLoading(false);
+    }
+  }, [folder]);
+
+  useEffect(() => { void loadAccount(); }, [loadAccount]);
+
+  const filtered = useMemo(() => messages.filter((message) => {
+    const haystack = [message.subject, message.from?.emailAddress?.name, message.from?.emailAddress?.address, message.bodyPreview].join(" ").toLowerCase();
+    return haystack.includes(query.toLowerCase());
+  }), [messages, query]);
+
+  async function disconnect() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    setAccount({ connected: false });
+    setMessages([]);
+  }
+
+  const unread = messages.filter((message) => !message.isRead).length;
   return (
     <main className="shell"><div className="wrap">
       <header className="topbar">
         <div className="brand"><div className="logo">✉</div><div><h1>Outlook Mail Manager</h1><p>Manage your mail, all in one place</p></div></div>
-        <div className="status"><i className="dot"/> Belum terhubung</div>
+        <div className="status"><i className="dot" style={{background:account.connected ? "#37d99a" : "#f4b84a"}}/> {account.connected ? "Connected" : "Not connected"}</div>
       </header>
-      <section className="hero"><div><div className="eyebrow">MAIL CONTROL CENTER</div><h2>Welcome back 👋</h2><p>Kelola akun Outlook dan email kamu dengan lebih mudah.</p></div><button className="primary" onClick={() => alert("Login Microsoft belum aktif. Konfigurasi OAuth Microsoft perlu dipasang terlebih dahulu.")}>＋ &nbsp; Connect Outlook</button></section>
-      <section className="stats">
-        <div className="stat"><div className="stat-head"><span>Total Accounts</span><span>◉</span></div><strong>0</strong><small>Akun terhubung</small></div>
-        <div className="stat"><div className="stat-head"><span>Total Emails</span><span>✉</span></div><strong>0</strong><small>Email tersinkron</small></div>
-        <div className="stat"><div className="stat-head"><span>Unread</span><span>●</span></div><strong>0</strong><small>Belum dibaca</small></div>
+      <section className="hero"><div><div className="eyebrow">MAIL CONTROL CENTER</div><h2>{account.connected ? `Welcome, ${account.name || "back"} 👋` : "Welcome back 👋"}</h2><p>{account.connected ? account.email : "Kelola akun Outlook dan email kamu dengan lebih mudah."}</p></div>
+        {account.connected ? <button className="primary" onClick={disconnect}>Disconnect</button> : <a className="primary" href="/api/auth/login">＋ &nbsp; Connect Outlook</a>}
       </section>
-      <section className="panel"><div className="panel-head"><h3>⚡ Random Email</h3><span>QUICK ACCESS</span></div><div className="random"><div><div className="random-label">EMAIL ADDRESS</div><div className="random-address">Connect an Outlook account first</div></div><button className="copy" disabled style={{opacity:.55,cursor:"not-allowed"}}>Connect first</button></div></section>
-      <div className="toolbar"><div className="tabs">{folders.map((item) => <button key={item} className={folder === item ? "tab active" : "tab"} onClick={() => setFolder(item)}>{item}</button>)}</div><input className="search" placeholder="⌕  Search folders..." value={query} onChange={(e) => setQuery(e.target.value)}/></div>
-      <section className="panel"><div className="panel-head"><h3>{folder}</h3><span>{visibleFolders.includes(folder) ? "0 MESSAGES" : "FILTERED"}</span></div><div className="empty"><div className="empty-icon">✉</div><h3>{query && !visibleFolders.includes(folder) ? "Folder tidak ditemukan" : "Belum ada email"}</h3><p>{query && !visibleFolders.includes(folder) ? "Coba kata pencarian lain." : "Hubungkan akun Microsoft Outlook untuk mulai melihat dan mengelola email kamu di sini."}</p></div></section>
-      <p className="note">Outlook Mail Manager · Secure Microsoft account connection</p>
+      <section className="stats">
+        <div className="stat"><div className="stat-head"><span>Connected Account</span><span>◉</span></div><strong>{account.connected ? "1" : "0"}</strong><small>{account.connected ? "Microsoft account" : "No account connected"}</small></div>
+        <div className="stat"><div className="stat-head"><span>Messages</span><span>✉</span></div><strong>{messages.length}</strong><small>Loaded from selected folder</small></div>
+        <div className="stat"><div className="stat-head"><span>Unread</span><span>●</span></div><strong>{unread}</strong><small>In current folder</small></div>
+      </section>
+      <section className="panel"><div className="panel-head"><h3>⚡ Random Email</h3><span>QUICK ACCESS</span></div><div className="random"><div><div className="random-label">CONNECTED MAILBOX</div><div className="random-address">{account.connected ? account.email : "Connect an Outlook account first"}</div></div><button className="copy" onClick={() => void loadAccount()} disabled={!account.connected}>↻ Refresh</button></div></section>
+      <div className="toolbar"><div className="tabs">{folders.map((item) => <button key={item.id} className={folder === item.id ? "tab active" : "tab"} onClick={() => setFolder(item.id)}>{item.label}</button>)}</div><input className="search" placeholder="⌕  Search emails..." value={query} onChange={(e) => setQuery(e.target.value)}/></div>
+      <section className="panel"><div className="panel-head"><h3>{folders.find((item) => item.id === folder)?.label}</h3><span>{loading ? "LOADING…" : `${filtered.length} MESSAGES`}</span></div>
+        {error && <p style={{color:"#ff9b9b",fontSize:13}}>{error}</p>}
+        {!account.connected ? <div className="empty"><div className="empty-icon">✉</div><h3>Connect your Outlook account</h3><p>Login menggunakan Microsoft untuk membaca email melalui Microsoft Graph. Akun dan token disimpan dalam sesi terenkripsi.</p></div>
+        : loading ? <div className="empty"><h3>Loading emails…</h3><p>Sedang mengambil email dari Microsoft Outlook.</p></div>
+        : filtered.length === 0 ? <div className="empty"><div className="empty-icon">✉</div><h3>No emails found</h3><p>Folder ini kosong atau tidak ada email yang cocok dengan pencarian.</p></div>
+        : <div style={{display:"grid",gap:10}}>{filtered.map((message) => <article key={message.id} style={{padding:"14px 15px",border:"1px solid #202d42",borderRadius:13,background:message.isRead ? "#0c1522" : "#12233a"}}>
+          <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center"}}><strong style={{fontSize:13}}>{message.from?.emailAddress?.name || message.from?.emailAddress?.address || "Unknown sender"}</strong><span style={{fontSize:10,color:"#8290a7",whiteSpace:"nowrap"}}>{message.receivedDateTime ? new Date(message.receivedDateTime).toLocaleString("id-ID") : ""}</span></div>
+          <div style={{fontSize:13,fontWeight:700,marginTop:7}}>{message.subject || "(No subject)"}</div><p style={{fontSize:12,color:"#8290a7",margin:"6px 0 0",lineHeight:1.5}}>{message.bodyPreview || "No preview available"}</p>
+        </article>)}</div>}
+      </section>
+      <p className="note">Outlook Mail Manager · Microsoft Graph API</p>
     </div>
     <nav className="bottom">{[["Dashboard","⌂"],["Email","✉"],["Search Accounts","⌕"]].map(([name, icon]) => <button key={name} className={activeNav === name ? "navitem active" : "navitem"} onClick={() => setActiveNav(name)}><b>{icon}</b>{name}</button>)}</nav>
     </main>
