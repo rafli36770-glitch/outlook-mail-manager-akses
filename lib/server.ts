@@ -96,7 +96,9 @@ export async function graphMessages(account: { id: string; tokenCache: string; h
   return (json.value || []).map((m: any) => ({
     id: m.id, accountId: account.id, sender: m.from?.emailAddress?.address || "",
     senderName: m.from?.emailAddress?.name || "", subject: m.subject || "(Tanpa subjek)",
-    received: m.receivedDateTime || "", body: (m.body?.content || m.bodyPreview || "").replace(/<\/p>/gi, "\n").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]*>/g, "").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">"),
+    received: m.receivedDateTime || "", body: (m.body?.content || m.bodyPreview || "").replace(/<\/p>/gi, "
+").replace(/<br\s*\/?>/gi, "
+").replace(/<[^>]*>/g, "").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">"),
     contentType: m.body?.contentType || "text"
   }));
 }
