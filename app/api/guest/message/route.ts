@@ -1,14 +1,20 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { getMailboxAccessToken, stripHtml } from "@/lib/microsoft-mail";
+import { enforceGuestRateLimit } from "@/lib/guest-rate-limit";
 
 export const runtime = "nodejs";
 
 export async function GET(request: Request) {
+  const limited = await enforceGuestRateLimit(request, 30);
+  if (limited) return limited;
+
   const params = new URL(request.url).searchParams;
   const mailboxId = params.get("mailboxId") || "";
   const messageId = params.get("messageId") || "";
-  if (!mailboxId || !messageId || messageId.length > 2048) return NextResponse.json({ error: "Pesan tidak valid." }, { status: 400 });
+  if (!mailboxId || !messageId || mailboxId.length > 128 || messageId.length > 2048) {
+    return NextResponse.json({ error: "Pesan tidak valid." }, { status: 400 });
+  }
   const rows = await sql`SELECT id, email, display_name, encrypted_refresh_token FROM public.shared_mailbox WHERE id = ${mailboxId} AND is_shared = true LIMIT 1`;
   if (!rows.length) return NextResponse.json({ error: "Pesan tidak tersedia." }, { status: 404 });
   try {
@@ -27,7 +33,7 @@ export async function GET(request: Request) {
       cc: (item.ccRecipients || []).map((x: { emailAddress?: { address?: string } }) => x.emailAddress?.address).filter(Boolean),
       receivedAt: item.receivedDateTime,
       body: item.body?.contentType === "html" ? stripHtml(item.body.content || "") : (item.body?.content || ""),
-    });
+    }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "Sesi mailbox perlu diperbarui oleh admin." }, { status: 503 });
   }
