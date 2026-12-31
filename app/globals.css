@@ -99,3 +99,5 @@ footer { display: flex; justify-content: space-between; padding: 22px 0 30px; bo
 .detected-code span{font:800 1.35em/1.2 Manrope,monospace;letter-spacing:1.5px}
 .detected-code small{font:700 9px 'DM Sans',sans-serif;color:#a9d1ff}
 .mailbox-search{max-width:620px}
+
+.dashboard-shell .detected-code,.guest-shell .detected-code{display:inline-flex;align-items:center;gap:9px;margin:3px 4px;padding:7px 10px;border:1px solid #4d8bc9;border-radius:9px;background:#173b60;color:#fff;cursor:pointer}.dashboard-shell .detected-code span,.guest-shell .detected-code span{font:800 1.35em/1.2 Manrope,monospace;letter-spacing:1.5px}.dashboard-shell .detected-code small,.guest-shell .detected-code small{font:700 9px 'DM Sans',sans-serif;color:#a9d1ff}
