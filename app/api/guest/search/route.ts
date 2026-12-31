@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
-import { getMailboxAccessToken } from "@/lib/microsoft-mail";
+import { fetchMicrosoft, getMailboxAccessToken } from "@/lib/microsoft-mail";
 import { enforceGuestRateLimit } from "@/lib/guest-rate-limit";
 
 export const runtime = "nodejs";
@@ -12,7 +12,14 @@ export async function GET(request: Request) {
 
   const query = new URL(request.url).searchParams.get("q")?.trim() || "";
   if (query.length < 2 || query.length > 160) return NextResponse.json({ error: "Masukkan minimal 2 karakter pencarian." }, { status: 400 });
-  const mailboxes = await sql`SELECT id, email, display_name, encrypted_refresh_token FROM public.shared_mailbox WHERE is_shared = true AND connection_status = 'connected' AND encrypted_refresh_token IS NOT NULL ORDER BY created_at DESC`;
+
+  let mailboxes;
+  try {
+    mailboxes = await sql`SELECT id, email, display_name, encrypted_refresh_token FROM public.shared_mailbox WHERE is_shared = true AND connection_status = 'connected' AND encrypted_refresh_token IS NOT NULL ORDER BY created_at DESC`;
+  } catch {
+    return NextResponse.json({ error: "Data mailbox sementara tidak dapat diakses." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+  }
+
   const results: Array<Record<string, unknown>> = [];
   let failedMailboxes = 0;
   const search = `"${query.replace(/["\\\\]/g, " ").slice(0, 140)}"`;
@@ -26,20 +33,17 @@ export async function GET(request: Request) {
         graphUrl.searchParams.set("$search", search);
         graphUrl.searchParams.set("$top", "15");
         graphUrl.searchParams.set("$select", "id,subject,from,receivedDateTime,bodyPreview");
-        const response = await fetch(graphUrl, { headers: { authorization: `Bearer ${accessToken}`, ConsistencyLevel: "eventual" }, cache: "no-store" });
+        const response = await fetchMicrosoft(graphUrl, { headers: { authorization: `Bearer ${accessToken}`, ConsistencyLevel: "eventual" } });
         if (!response.ok) { failedMailboxes += 1; return; }
         const data = await response.json();
         for (const item of data.value || []) results.push({
-          id: item.id,
-          mailboxId: mailbox.id,
-          mailboxEmail: mailbox.email,
+          id: item.id, mailboxId: mailbox.id, mailboxEmail: mailbox.email,
           subject: item.subject || "(Tanpa subjek)",
           sender: item.from?.emailAddress?.address || "",
           senderName: item.from?.emailAddress?.name || "",
-          receivedAt: item.receivedDateTime,
-          preview: item.bodyPreview || "",
+          receivedAt: item.receivedDateTime, preview: item.bodyPreview || "",
         });
-      } catch { failedMailboxes += 1; /* An unavailable mailbox must not break results from other shared mailboxes. */ }
+      } catch { failedMailboxes += 1; }
     }));
   }
 
