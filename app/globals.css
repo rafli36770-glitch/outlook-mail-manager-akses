@@ -92,3 +92,10 @@ footer { display: flex; justify-content: space-between; padding: 22px 0 30px; bo
 
 .admin-inbox{margin-top:38px;padding-top:28px;border-top:1px solid #203b5b}.admin-search-form{display:flex;gap:9px;margin:16px 0 20px}.admin-search-form input{flex:1;min-width:0;border:1px solid #294663;border-radius:10px;background:#0a1a2d;color:#edf5ff;padding:13px;font:inherit;font-size:13px}.admin-search-form button{border:0;border-radius:10px;background:#2878d5;color:#fff;padding:0 16px;font-size:12px;font-weight:750;cursor:pointer}.admin-search-form button:disabled{opacity:.6}
 @media(max-width:620px){.admin-search-form{flex-direction:column}.admin-search-form button{min-height:44px}.mailbox-item .copy-button{margin-left:50px}}
+
+
+/* Highlight detected OTP and referral codes */
+.detected-code{display:inline-flex;vertical-align:middle;align-items:center;gap:9px;margin:3px 4px;padding:7px 10px;border:1px solid #4d8bc9;border-radius:9px;background:#173b60;color:#fff;cursor:pointer}
+.detected-code span{font:800 1.35em/1.2 Manrope,monospace;letter-spacing:1.5px}
+.detected-code small{font:700 9px 'DM Sans',sans-serif;color:#a9d1ff}
+.mailbox-search{max-width:620px}
