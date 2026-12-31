@@ -1,0 +1,6 @@
+import { redirect } from "next/navigation";
+import { auth } from "@/lib/auth/server";
+export default async function DashboardPage(){
+ const {data:session}=await auth.getSession();if(!session?.user)redirect("/auth/sign-in");
+ return <main className="dashboard-shell"><header className="topbar"><a className="brand" href="/">MAIL<span>AKSES</span></a><span className="user-chip">{session.user.email}</span></header><section className="welcome"><p className="eyebrow">DASHBOARD ADMIN</p><h1>Kelola akses Outlook</h1><p className="muted">Akun tersambung dan akses tamu dikelola dari panel ini.</p></section><section className="dashboard-grid"><article className="panel"><span className="panel-icon">01</span><h2>Akun Outlook</h2><p>Hubungkan mailbox Microsoft yang kamu miliki atau berwenang kelola.</p><span className="status-pill">Tahap integrasi berikutnya</span></article><article className="panel"><span className="panel-icon">02</span><h2>Akses tamu</h2><p>Atur mailbox yang boleh dicari tamu dan cabut akses kapan saja.</p><span className="status-pill">Kontrol admin</span></article></section><form action="/api/auth/sign-out" method="post"><button className="secondary" formAction="/api/auth/sign-out">Keluar</button></form></main>;
+}
