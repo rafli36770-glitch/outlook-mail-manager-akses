@@ -5,9 +5,9 @@ import { sql } from "@/lib/db";
 type GuestRateLimit = { request_count: number };
 
 export async function enforceGuestRateLimit(request: Request, limit: number) {
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
   const realIp = request.headers.get("x-real-ip")?.trim();
-  const ip = forwarded || realIp || "unknown";
+  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const ip = realIp || forwarded || "unknown";
   const salt = process.env.MAIL_TOKEN_ENCRYPTION_KEY;
   if (!salt) {
     return NextResponse.json({ error: "Layanan sementara tidak tersedia." }, { status: 503 });
