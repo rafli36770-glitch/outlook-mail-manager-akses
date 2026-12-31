@@ -1,89 +1,119 @@
 "use client";
+import { useEffect, useMemo, useState } from "react";
+import { Activity, Check, ChevronRight, CircleHelp, Copy, Inbox, LayoutDashboard, Link2, LogOut, Mail, Menu, Search, Shuffle, Unplug, Users, X } from "lucide-react";
 
-import { useMemo, useState } from "react";
-import { Activity, ArrowDownUp, Check, ChevronDown, ChevronRight, CircleHelp, Copy, Inbox, LayoutDashboard, Link2, LogOut, Mail, Menu, Search, Settings, Shuffle, Unplug, Users, X } from "lucide-react";
-
-type Account = { id: number; email: string; status: "available" | "used" | "offline" };
-type EmailMessage = { id: string; sender: string; subject: string; received: string; body: string };
-const demoMessage: EmailMessage = { id: "demo-1", sender: "no-reply@example.test", subject: "Contoh email verifikasi (DEMO)", received: "Data contoh", body: "Ini hanya contoh isi email. Kode contoh: DEMO-123456. Bukan kode OTP asli dan tidak dapat digunakan untuk login." };
-const initialAccounts: Account[] = [
-  { id: 1, email: "mailbox-01@outlook.com", status: "available" },
-  { id: 2, email: "mailbox-02@outlook.com", status: "available" },
-  { id: 3, email: "mailbox-03@outlook.com", status: "used" },
-  { id: 4, email: "mailbox-04@outlook.com", status: "offline" },
-];
-const labels = { available: "Belum dipakai", used: "Sudah dipakai", offline: "Terputus" };
+type Account = { id: string; email: string; displayName: string; status: string; lastSyncedAt?: string };
+type Message = { id: string; accountId?: string; sender: string; senderName?: string; subject: string; received: string; body: string; contentType?: string };
+const fmtDate = (value: string) => value ? new Date(value).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" }) : "—";
 
 export default function Home() {
-  const [role, setRole] = useState<"admin" | "guest">("admin");
-  const [filter, setFilter] = useState<"all" | Account["status"]>("all");
-  const [accounts, setAccounts] = useState(initialAccounts);
-  const [selected, setSelected] = useState<number | null>(1);
+  const [role, setRole] = useState<"admin" | "guest">("guest");
+  const [authenticated, setAuthenticated] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(true);
+  const [password, setPassword] = useState("");
+  const [loginError, setLoginError] = useState("");
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [query, setQuery] = useState("");
-  const [notice, setNotice] = useState("Mode pratinjau — data akun dan email masih contoh.");
-  const [mobileNav, setMobileNav] = useState(false);
   const [searched, setSearched] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [mobileNav, setMobileNav] = useState(false);
+  const [openMessage, setOpenMessage] = useState<string | null>(null);
 
-  const visibleAccounts = useMemo(() => accounts.filter(a => filter === "all" || a.status === filter), [accounts, filter]);
   const picked = accounts.find(a => a.id === selected);
+  const connectedCount = useMemo(() => accounts.filter(a => a.status === "CONNECTED").length, [accounts]);
 
-  function randomAccount() {
-    const pool = accounts.filter(a => a.status === "available");
-    if (!pool.length) { setNotice("Tidak ada mailbox tersedia."); return; }
-    const next = pool[Math.floor(Math.random() * pool.length)];
-    setSelected(next.id);
-    setNotice("Mailbox contoh dipilih: " + next.email);
+  useEffect(() => {
+    fetch("/api/admin/session").then(r => r.json()).then(d => {
+      setAuthenticated(Boolean(d.authenticated));
+      if (d.authenticated) loadAccounts();
+    }).catch(() => {}).finally(() => setCheckingSession(false));
+  }, []);
+
+  async function loadAccounts() {
+    const response = await fetch("/api/admin/accounts", { cache: "no-store" });
+    const data = await response.json();
+    if (!response.ok) { setNotice(data.error || "Gagal memuat mailbox."); return; }
+    setAccounts(data.accounts || []);
+    setSelected(current => current && data.accounts.some((a: Account) => a.id === current) ? current : data.accounts[0]?.id || null);
   }
+  async function loadInbox(accountId: string) {
+    setLoading(true);
+    try {
+      const response = await fetch("/api/admin/inbox?accountId=" + encodeURIComponent(accountId), { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Gagal mengambil inbox.");
+      setMessages(data.messages || []);
+    } catch (e) { setMessages([]); setNotice(e instanceof Error ? e.message : "Gagal mengambil inbox."); }
+    finally { setLoading(false); }
+  }
+  useEffect(() => { if (authenticated && role === "admin" && selected) loadInbox(selected); else setMessages([]); }, [authenticated, role, selected]);
 
-  async function copyMail(value: string, label: string) {
+  async function login(e: React.FormEvent) {
+    e.preventDefault(); setLoginError("");
+    const response = await fetch("/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }) });
+    const data = await response.json();
+    if (!response.ok) { setLoginError(data.error || "Login gagal."); return; }
+    setAuthenticated(true); setPassword(""); setNotice("Login admin berhasil."); await loadAccounts();
+  }
+  async function logout() {
+    await fetch("/api/admin/logout", { method: "POST" });
+    setAuthenticated(false); setAccounts([]); setMessages([]); setSelected(null); setRole("guest");
+  }
+  async function copy(value: string, label: string) {
     try { await navigator.clipboard.writeText(value); setNotice(label + " berhasil disalin."); }
-    catch { setNotice("Gagal menyalin. Periksa izin clipboard browser."); }
+    catch { setNotice("Gagal menyalin. Pastikan browser mengizinkan clipboard."); }
+  }
+  async function search(e: React.FormEvent) {
+    e.preventDefault();
+    if (query.trim().length < 2) { setNotice("Masukkan minimal 2 karakter untuk mencari."); return; }
+    setLoading(true); setSearched(true); setOpenMessage(null);
+    try {
+      const response = await fetch("/api/mail/search?q=" + encodeURIComponent(query.trim()), { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Pencarian gagal.");
+      setMessages(data.messages || []);
+      setNotice((data.messages || []).length ? "Pencarian selesai." : "Tidak ada email yang cocok.");
+    } catch (e) { setMessages([]); setNotice(e instanceof Error ? e.message : "Pencarian gagal."); }
+    finally { setLoading(false); }
+  }
+  async function connect() { window.location.href = "/api/admin/connect"; }
+  async function disconnect(id: string) {
+    if (!confirm("Putuskan dan hapus koneksi mailbox ini?")) return;
+    const response = await fetch("/api/admin/accounts/" + encodeURIComponent(id), { method: "DELETE" });
+    if (response.ok) { setNotice("Mailbox berhasil dihapus dari aplikasi."); await loadAccounts(); }
+    else setNotice("Gagal memutus mailbox.");
+  }
+  function randomAccount() {
+    const pool = accounts.filter(a => a.status === "CONNECTED");
+    if (!pool.length) { setNotice("Belum ada mailbox Outlook yang terhubung."); return; }
+    const chosen = pool[Math.floor(Math.random() * pool.length)];
+    setSelected(chosen.id); setNotice("Mailbox dipilih secara acak.");
   }
 
-  function connectDemo() {
-    setNotice("Tampilan koneksi siap. Integrasi Microsoft OAuth belum diaktifkan.");
-  }
-
-  function disconnectDemo() {
-    setNotice("Belum ada koneksi Microsoft aktif untuk diputuskan.");
-  }
-
-  return (
-    <main className="shell">
-      <aside className={mobileNav ? "sidebar open" : "sidebar"}>
-        <div className="brand"><div className="brandIcon"><Mail size={25}/></div><div><b>Mail Akses</b><span>Outlook Manager</span></div><button className="iconButton closeNav" onClick={() => setMobileNav(false)} aria-label="Tutup menu"><X size={18}/></button></div>
-        <div className="navLabel">MENU UTAMA</div>
-        <button className={role === "admin" ? "navItem active" : "navItem"} onClick={() => setRole("admin")}><LayoutDashboard size={18}/> Admin Dashboard</button>
-        <button className={role === "guest" ? "navItem active" : "navItem"} onClick={() => setRole("guest")}><Search size={18}/> Guest Search</button>
-        <div className="sidebarBottom"><span className="liveDot"/><div><b>Mode pratinjau</b><small>Integrasi belum aktif</small></div></div>
-      </aside>
-
-      <section className="mainArea">
-        <header className="topbar">
-          <button className="iconButton mobileMenu" onClick={() => setMobileNav(!mobileNav)} aria-label="Buka menu"><Menu size={20}/></button>
-          <div><div className="eyebrow">MAIL AKSES / {role === "admin" ? "ADMIN" : "GUEST"}</div><h1>{role === "admin" ? "Dashboard" : "Cek Inbox"}</h1><p>{role === "admin" ? "Kelola mailbox Outlook dari satu tempat." : "Cari pesan dari mailbox yang dibagikan admin."}</p></div>
-          <div className="topActions"><span className="statusPill"><span className="liveDot"/> Pratinjau</span><button className="avatar">A</button></div>
-        </header>
-
-        {role === "admin" ? (
-          <div className="contentGrid">
-            <section className="leftColumn">
-              <div className="statsCard"><div className="statIcon"><Mail size={25}/></div><div><span>MAILBOX TERDAFTAR</span><strong>{accounts.length} <small>akun contoh</small></strong></div><div className="statDivider"/><div className="statMeta"><span>TERSEDIA</span><b>{accounts.filter(a=>a.status==="available").length}</b></div></div>
-              <div className="card connectionCard"><div className="cardHeading"><div><span className="eyebrow">KONEKSI MICROSOFT</span><h2>Kelola Outlook</h2></div><span className="softTag">Belum terhubung</span></div><p>Hubungkan akun Microsoft yang memang Anda miliki atau berwenang kelola.</p><div className="buttonRow"><button className="primaryButton" onClick={connectDemo}><Link2 size={17}/> Hubungkan Outlook</button><button className="dangerButton" onClick={disconnectDemo}><Unplug size={17}/> Putuskan</button></div></div>
-              <div className="card randomCard"><div className="cardHeading"><div><span className="eyebrow">PEMILIHAN MAILBOX</span><h2>Ambil Akun Random</h2></div><div className="roundIcon"><Shuffle size={19}/></div></div><p>Memilih satu mailbox contoh yang berstatus tersedia.</p><button className="primaryButton fullButton" onClick={randomAccount}><Shuffle size={17}/> Ambil Akun Random</button>{picked && <div className="selectedBox"><span>Terpilih</span><b>{picked.email}</b><button className="copyButton" onClick={() => copyMail(picked.email, "Alamat mail")}><Copy size={14}/> Salin Mail</button></div>}</div>
-              <div className="card accountCard"><div className="cardHeading"><div><span className="eyebrow">MAILBOX</span><h2>Daftar Akun</h2></div><span className="countTag">{visibleAccounts.length} akun</span></div><div className="filterRow">{(["all","available","used","offline"] as const).map(f=><button key={f} className={filter===f?"filterChip selected":"filterChip"} onClick={()=>setFilter(f)}>{f==="all"?"Semua":f==="available"?"Belum dipakai":f==="used"?"Sudah dipakai":"Terputus"}</button>)}</div><div className="accountList">{visibleAccounts.map(a=><button key={a.id} className={selected===a.id?"accountRow chosen":"accountRow"} onClick={()=>setSelected(a.id)}><span className="mailAvatar"><Mail size={17}/></span><span className="accountText"><b>{a.email}</b><small>{labels[a.status]}</small></span><span className={"stateDot "+a.status}/><ChevronRight size={17}/></button>)}</div></div>
-            </section>
-            <section className="card inboxCard"><div className="inboxHeader"><div className="inboxTitle"><div className="roundIcon"><Inbox size={20}/></div><div><h2>Inbox</h2><span>{picked?.email ?? "Pilih mailbox"}</span></div></div><button className="iconButton" title="Segarkan contoh inbox"><Activity size={18}/></button></div><div className="notice"><CircleHelp size={17}/><span>{notice}</span></div><div className="messageList"><div className="demoLabel">CONTOH TAMPILAN — BUKAN EMAIL ASLI</div><article className="messageCard"><div className="messageMeta"><div><b>{demoMessage.subject}</b><small>Dari: {demoMessage.sender} · {demoMessage.received}</small></div><button className="copyButton" onClick={() => copyMail(demoMessage.sender, "Alamat pengirim")}><Copy size={14}/> Salin Mail</button></div><p>{demoMessage.body}</p><button className="copyButton" onClick={() => copyMail(demoMessage.body, "Isi email")}><Copy size={14}/> Salin Isi Email</button></article><p className="integrationHint">Email asli akan tampil di sini setelah Microsoft Graph terhubung.</p></div></section>
-          </div>
-        ) : (
-          <section className="guestPanel">
-            <div className="guestIntro"><div className="guestIcon"><Mail size={30}/></div><h2>Temukan email Anda</h2><p>Masukkan alamat email, pengirim, atau kata kunci.</p></div>
-            <form className="searchForm" onSubmit={e=>{e.preventDefault();setSearched(Boolean(query.trim()));setNotice("Pencarian demo saja — Microsoft Graph belum terhubung.");}}><div className="searchInput"><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Cari email, pengirim, atau kata kunci..."/></div><button className="primaryButton" type="submit"><Search size={17}/> Cari</button></form>
-            {searched ? <div className="messageList"><div className="demoLabel">CONTOH HASIL — BUKAN EMAIL ASLI</div><article className="messageCard"><div className="messageMeta"><div><b>{demoMessage.subject}</b><small>Dari: {demoMessage.sender} · {demoMessage.received}</small></div></div><p>{demoMessage.body}</p><button className="copyButton" onClick={() => copyMail(demoMessage.body, "Isi email")}><Copy size={14}/> Salin Isi Email</button></article><p className="integrationHint">Saat integrasi aktif, hasil pencarian akan menampilkan email asli yang cocok.</p></div> : <div className="guestEmpty"><Inbox size={36}/><h3>Inbox akan muncul di sini</h3><p>Lakukan pencarian untuk menampilkan pesan yang cocok.</p></div>}
+  return <main className="shell">
+    <aside className={mobileNav ? "sidebar open" : "sidebar"}>
+      <div className="brand"><div className="brandIcon"><Mail size={25}/></div><div><b>Mail Akses</b><span>Outlook Manager</span></div><button className="iconButton closeNav" onClick={() => setMobileNav(false)} aria-label="Tutup menu"><X size={18}/></button></div>
+      <div className="navLabel">MENU UTAMA</div>
+      <button className={role === "admin" ? "navItem active" : "navItem"} onClick={() => setRole("admin")}><LayoutDashboard size={18}/> Admin Dashboard</button>
+      <button className={role === "guest" ? "navItem active" : "navItem"} onClick={() => setRole("guest")}><Search size={18}/> Guest Search</button>
+      <div className="sidebarBottom"><span className="liveDot"/><div><b>{authenticated ? "Admin aktif" : "Akses mailbox"}</b><small>{authenticated ? connectedCount + " mailbox terhubung" : "Pencarian email tim"}</small></div></div>
+    </aside>
+    <section className="mainArea">
+      <header className="topbar"><button className="iconButton mobileMenu" onClick={() => setMobileNav(!mobileNav)} aria-label="Buka menu"><Menu size={20}/></button><div><div className="eyebrow">MAIL AKSES / {role.toUpperCase()}</div><h1>{role === "admin" ? "Dashboard" : "Cek Inbox"}</h1><p>{role === "admin" ? "Kelola mailbox Outlook dari satu tempat." : "Cari pesan dari mailbox yang dibagikan admin."}</p></div><div className="topActions">{authenticated && <button className="dangerButton" onClick={logout}><LogOut size={15}/> Keluar</button>}<span className="statusPill"><span className="liveDot"/> {authenticated ? "Terhubung" : "Mail Akses"}</span></div></header>
+      {role === "admin" ? (!authenticated ? <section className="guestPanel adminLogin"><div className="guestIntro"><div className="guestIcon"><Users size={30}/></div><h2>Login Admin</h2><p>Masukkan password admin untuk mengelola mailbox.</p></div><form className="loginForm" onSubmit={login}><input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Password admin" autoComplete="current-password" required/><button className="primaryButton" disabled={checkingSession || !password}>Masuk</button>{loginError && <p className="errorText">{loginError}</p>}{checkingSession && <small>Memeriksa sesi…</small>}</form></section> :
+        <div className="contentGrid">
+          <section className="leftColumn">
+            <div className="statsCard"><div className="statIcon"><Mail size={25}/></div><div><span>MAILBOX TERHUBUNG</span><strong>{connectedCount} <small>akun</small></strong></div><div className="statDivider"/><div className="statMeta"><span>STATUS</span><b>{connectedCount ? "Aktif" : "Kosong"}</b></div></div>
+            <div className="card connectionCard"><div className="cardHeading"><div><span className="eyebrow">KONEKSI MICROSOFT</span><h2>Kelola Outlook</h2></div><span className="softTag">{connectedCount ? "Terhubung" : "Belum terhubung"}</span></div><p>Hubungkan akun Microsoft yang memang Anda miliki atau berwenang kelola.</p><div className="buttonRow"><button className="primaryButton" onClick={connect}><Link2 size={17}/> Hubungkan Outlook</button><button className="dangerButton" onClick={()=>loadAccounts()}><Activity size={17}/> Segarkan</button></div></div>
+            <div className="card randomCard"><div className="cardHeading"><div><span className="eyebrow">PEMILIHAN MAILBOX</span><h2>Ambil Akun Random</h2></div><div className="roundIcon"><Shuffle size={19}/></div></div><p>Memilih salah satu mailbox Outlook yang sudah terhubung.</p><button className="primaryButton fullButton" onClick={randomAccount}><Shuffle size={17}/> Ambil Akun Random</button>{picked && <div className="selectedBox"><span>Terpilih</span><b>{picked.email}</b><button className="copyButton" onClick={()=>copy(picked.email,"Alamat mail")}><Copy size={14}/> Salin Mail</button></div>}</div>
+            <div className="card accountCard"><div className="cardHeading"><div><span className="eyebrow">MAILBOX</span><h2>Daftar Akun</h2></div><span className="countTag">{accounts.length} akun</span></div><div className="accountList">{accounts.map(a=><div key={a.id} className={selected===a.id?"accountRow chosen":"accountRow"}><button className="accountSelect" onClick={()=>setSelected(a.id)}><span className="mailAvatar"><Mail size={17}/></span><span className="accountText"><b>{a.email}</b><small>{a.status === "CONNECTED" ? "Terhubung" : a.status}</small></span><span className="stateDot available"/></button><button className="iconButton disconnectIcon" onClick={()=>disconnect(a.id)} title="Putuskan mailbox"><Unplug size={15}/></button></div>)}{!accounts.length && <div className="guestEmpty compact"><Inbox size={30}/><h3>Belum ada mailbox</h3><p>Hubungkan akun Outlook untuk mulai.</p></div>}</div></div>
           </section>
-        )}
-        <footer className="footerNote"><span className="liveDot"/> {notice}</footer>
-      </section>
-    </main>
-  );
+          <section className="card inboxCard"><div className="inboxHeader"><div className="inboxTitle"><div className="roundIcon"><Inbox size={20}/></div><div><h2>Inbox</h2><span>{picked?.email ?? "Pilih mailbox"}</span></div></div><button className="iconButton" onClick={()=>selected&&loadInbox(selected)} title="Segarkan inbox"><Activity size={18}/></button></div><div className="notice"><CircleHelp size={17}/><span>{notice || "Email dari mailbox terpilih."}</span></div>{loading ? <div className="guestEmpty"><span className="spinner"/><h3>Memuat email…</h3></div> : messages.length ? <div className="messageList">{messages.map(m=><article className="messageCard" key={m.id}><div className="messageMeta"><div><b>{m.subject}</b><small>Dari: {m.sender} · {fmtDate(m.received)}</small></div></div><p className={openMessage===m.id?"messageBody expanded":"messageBody"}>{openMessage===m.id?m.body:m.body.slice(0,220)+(m.body.length>220?"…":"")}</p><div className="messageActions"><button className="copyButton" onClick={()=>copy(m.body,"Isi email")}><Copy size={14}/> Salin Isi Email</button><button className="textButton" onClick={()=>setOpenMessage(openMessage===m.id?null:m.id)}>{openMessage===m.id?"Tutup":"Baca lengkap"}</button></div></article>)}</div> : <div className="guestEmpty"><Inbox size={36}/><h3>{picked ? "Belum ada email" : "Pilih mailbox"}</h3><p>{picked ? "Email di mailbox ini akan muncul di sini." : "Hubungkan dan pilih mailbox Outlook."}</p></div>}</section>
+        </div>) : <section className="guestPanel"><div className="guestIntro"><div className="guestIcon"><Mail size={30}/></div><h2>Temukan email Anda</h2><p>Masukkan alamat email, pengirim, atau kata kunci.</p></div><form className="searchForm" onSubmit={search}><div className="searchInput"><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Cari email, pengirim, atau kata kunci..."/></div><button className="primaryButton" type="submit" disabled={loading}><Search size={17}/> {loading?"Mencari…":"Cari"}</button></form>{searched ? messages.length ? <div className="messageList guestResults">{messages.map(m=><article className="messageCard" key={m.id}><div className="messageMeta"><div><b>{m.subject}</b><small>Dari: {m.sender} · {fmtDate(m.received)}</small></div></div><p className={openMessage===m.id?"messageBody expanded":"messageBody"}>{openMessage===m.id?m.body:m.body.slice(0,220)+(m.body.length>220?"…":"")}</p><div className="messageActions"><button className="copyButton" onClick={()=>copy(m.body,"Isi email")}><Copy size={14}/> Salin Isi Email</button><button className="textButton" onClick={()=>setOpenMessage(openMessage===m.id?null:m.id)}>{openMessage===m.id?"Tutup":"Baca lengkap"}</button></div></article>)}</div> : <div className="guestEmpty"><Inbox size={36}/><h3>Tidak ada email yang cocok</h3><p>Coba kata kunci atau alamat pengirim lain.</p></div> : <div className="guestEmpty"><Inbox size={36}/><h3>Inbox akan muncul di sini</h3><p>Lakukan pencarian untuk menampilkan pesan yang cocok.</p></div>}</section>}
+      <footer className="footerNote"><span className="liveDot"/> {notice || "Mail Akses"}</footer>
+    </section>
+  </main>;
 }
