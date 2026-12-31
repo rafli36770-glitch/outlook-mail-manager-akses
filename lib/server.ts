@@ -43,8 +43,8 @@ function sign(value: string) {
   if (!secret) throw new Error("SESSION_SECRET belum diatur.");
   return crypto.createHmac("sha256", secret).update(value).digest("base64url");
 }
-export function makeSession() {
-  const payload = Buffer.from(JSON.stringify({ role: "admin", exp: Date.now() + 7 * 86400000 })).toString("base64url");
+export function makeSession(role: "admin" | "guest" = "admin") {
+  const payload = Buffer.from(JSON.stringify({ role, exp: Date.now() + 7 * 86400000 })).toString("base64url");
   return payload + "." + sign(payload);
 }
 export function validSession(value?: string, role: "admin" | "guest" = "admin") {
@@ -57,7 +57,11 @@ export function validSession(value?: string, role: "admin" | "guest" = "admin") 
 }
 export async function isAdmin() {
   const jar = await cookies();
-  return validSession(jar.get("mail_admin")?.value);
+  return validSession(jar.get("mail_admin")?.value, "admin");
+}
+export async function isGuest() {
+  const jar = await cookies();
+  return validSession(jar.get("mail_guest")?.value, "guest");
 }
 export async function requireAdmin() {
   if (!(await isAdmin())) throw new Error("UNAUTHORIZED");
