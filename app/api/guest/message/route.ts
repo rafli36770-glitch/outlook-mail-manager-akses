@@ -18,7 +18,7 @@ export async function GET(request: Request) {
 
   let rows;
   try {
-    rows = await sql`SELECT id, email, display_name, encrypted_refresh_token FROM public.shared_mailbox WHERE id = ${mailboxId} AND is_shared = true AND connection_status = 'connected' AND encrypted_refresh_token IS NOT NULL LIMIT 1`;
+    rows = await sql`SELECT id, email, display_name, encrypted_refresh_token FROM public.shared_mailbox WHERE id = ${mailboxId} AND connection_status = 'connected' AND encrypted_refresh_token IS NOT NULL LIMIT 1`;
   } catch {
     return NextResponse.json({ error: "Data mailbox sementara tidak dapat diakses." }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
