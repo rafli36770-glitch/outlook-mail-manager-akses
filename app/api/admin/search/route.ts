@@ -22,6 +22,8 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Data mailbox sementara tidak dapat diakses." }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
 
+  const mailboxOnly = Boolean(mailboxId && mailboxes.length === 1 && query.toLowerCase() === String(mailboxes[0].email).toLowerCase());
+
   const messages: Array<Record<string, unknown>> = [];
   let failedMailboxes = 0;
   const search = `"${query.replace(/["\\\\]/g, " ").slice(0, 140)}"`;
@@ -32,8 +34,9 @@ export async function GET(request: Request) {
       try {
         const accessToken = await getMailboxAccessToken(mailbox as { id: string; email: string; display_name: string; encrypted_refresh_token: string });
         const url = new URL("https://graph.microsoft.com/v1.0/me/messages");
-        url.searchParams.set("$search", search);
+        if (!mailboxOnly) url.searchParams.set("$search", search);
         url.searchParams.set("$top", "15");
+        if (mailboxOnly) url.searchParams.set("$orderby", "receivedDateTime desc");
         url.searchParams.set("$select", "id,subject,from,receivedDateTime,bodyPreview");
         const response = await fetchMicrosoft(url, { headers: { authorization: `Bearer ${accessToken}`, ConsistencyLevel: "eventual" } });
         if (!response.ok) { failedMailboxes += 1; return; }
