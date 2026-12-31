@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { db, graphMessages, safeError } from "@/lib/server";
+import { db, graphMessages, isGuest, safeError } from "@/lib/server";
 export async function GET(request: NextRequest) {
   const q = request.nextUrl.searchParams.get("q")?.trim() || "";
   if (q.length < 2 || q.length > 120) return NextResponse.json({ error: "Masukkan minimal 2 karakter." }, { status: 400 });
