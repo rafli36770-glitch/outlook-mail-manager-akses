@@ -75,6 +75,7 @@ export async function GET(request: Request) {
       ON CONFLICT (admin_user_id, email) DO UPDATE SET
         display_name = EXCLUDED.display_name,
         encrypted_refresh_token = EXCLUDED.encrypted_refresh_token,
+        connection_status = 'connected',
         updated_at = now()`;
 
     const response = NextResponse.redirect(new URL("/dashboard?microsoft=connected", request.url));
