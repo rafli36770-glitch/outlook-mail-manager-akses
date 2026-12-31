@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { authClient } from "@/lib/auth/client";
 
-type Mailbox = { id: string; email: string; display_name: string; is_shared: boolean };
+type Mailbox = { id: string; email: string; display_name: string; is_shared: boolean; connection_status: string };
 type Mail = { id: string; mailboxId: string; mailboxEmail: string; subject: string; sender: string; senderName: string; receivedAt: string; preview: string };
 type Detail = { id: string; mailboxEmail: string; subject: string; sender: string; senderName: string; to: string[]; cc: string[]; receivedAt: string; body: string };
 
@@ -178,9 +178,9 @@ export default function AdminMailboxes() {
     </article>}
     {busy ? <p className="muted">Memuat akun...</p> : mailboxes.length === 0 ? <div className="empty-mailboxes"><strong>Belum ada Outlook terhubung</strong><span>Hubungkan akun Microsoft untuk mulai mengelola email bersama.</span></div> :
       <div className="mailbox-list">{mailboxes.map((box) => <article className="mailbox-item" key={box.id}>
-        <div className="mailbox-avatar">M</div><div className="mailbox-details"><strong>{box.display_name || box.email}</strong><span>{box.email}</span><small>{box.is_shared ? "Dapat dicari Guest" : "Privat · hanya Admin"}</small></div>
+        <div className="mailbox-avatar">M</div><div className="mailbox-details"><strong>{box.display_name || box.email}</strong><span>{box.email}</span><small>{box.connection_status !== "connected" ? "Data lama · perlu hubungkan ulang Outlook" : box.is_shared ? "Dapat dicari Guest" : "Privat · hanya Admin"}</small></div>
         <button className="copy-button" onClick={() => void copy(box.email, "Alamat email")}>Salin alamat</button>
-        <button className={box.is_shared ? "share-toggle enabled" : "share-toggle"} onClick={() => void toggle(box)}>{box.is_shared ? "Matikan Guest" : "Bagikan ke Guest"}</button>
+        <button className={box.is_shared ? "share-toggle enabled" : "share-toggle"} onClick={() => void toggle(box)} disabled={box.connection_status !== "connected"}>{box.connection_status !== "connected" ? "Hubungkan ulang" : box.is_shared ? "Matikan Guest" : "Bagikan ke Guest"}</button>
         <button className="remove-mailbox" onClick={() => void remove(box)} aria-label={`Putuskan ${box.email}`}>×</button>
       </article>)}</div>}
     <div className="admin-inbox">
