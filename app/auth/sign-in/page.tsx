@@ -1,9 +1,7 @@
 "use client";
 import { useState } from "react";
-import { useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth/client";
 export default function SignInPage() {
- const params=useSearchParams();
  const [email,setEmail]=useState(""); const [password,setPassword]=useState("");
  const [busy,setBusy]=useState(false); const [message,setMessage]=useState("");
  async function submit(e:React.FormEvent){e.preventDefault();setBusy(true);setMessage("");
