@@ -39,7 +39,7 @@ BEGIN
       SELECT 1 FROM public.mailbox_random_draw d
       WHERE d.admin_user_id = p_admin_user_id AND d.mailbox_id = m.id
     )
-  ORDER BY random()
+  ORDER BY gen_random_uuid()
   LIMIT 1;
 
   IF FOUND THEN
