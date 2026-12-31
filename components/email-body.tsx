@@ -26,6 +26,18 @@ async function copyCode(value: string) {
   catch { /* Clipboard may be unavailable in restricted browser contexts. */ }
 }
 
+export function EmailCodeSummary({ body }: { body: string }) {
+  const {codes} = extractCodes(body);
+  if (!codes.length) return null;
+  return <div className="result-code-summary" aria-label="Kode terdeteksi">
+    {codes.map((code,index)=><div className={code.kind === "OTP" ? "result-code-item result-otp" : "result-code-item result-referral"} key={index}>
+      <span className="result-code-label">{code.kind === "OTP" ? "OTP" : "REFERRAL"}</span>
+      <strong>{code.value}</strong>
+      <button type="button" onClick={()=>void copyCode(code.value)} aria-label={`Salin ${code.kind === "OTP" ? "OTP" : "kode referral"} ${code.value}`}>Salin</button>
+    </div>)}
+  </div>;
+}
+
 export default function EmailBody({ body }: { body: string }) {
   const {codes} = extractCodes(body);
   const otpCodes = codes.filter(code=>code.kind==="OTP");
