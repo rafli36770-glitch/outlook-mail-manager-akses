@@ -54,3 +54,6 @@ Guest search requires the shared `GUEST_ACCESS_KEY`. This keeps mailbox contents
 - Random selection excludes mailboxes where the heuristic detects a recent OTP.
 - No email is sent, deleted, or modified.
 - Preview must be tested before promoting to Production.
+
+
+CI validation branch: temporary change to trigger the pull-request build check.
