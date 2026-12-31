@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import EmailBody from "@/components/email-body";
 
 type Mail = { id: string; mailboxId: string; mailboxEmail: string; subject: string; sender: string; senderName: string; receivedAt: string; preview: string };
 type Detail = { id: string; mailboxEmail: string; subject: string; sender: string; senderName: string; to: string[]; cc: string[]; receivedAt: string; body: string };
@@ -57,6 +58,6 @@ export default function AdminInbox() {
       <div className="mailbox-list">{sorted.map(mail => <button className="email-result" key={mail.mailboxId + mail.id} onClick={() => void openMessage(mail)}><span className="email-result-top"><strong>{mail.subject}</strong><time>{new Date(mail.receivedAt).toLocaleString("id-ID")}</time></span><span className="email-sender">{mail.senderName ? mail.senderName + " · " : ""}{mail.sender}</span><span className="email-preview">{mail.preview}</span><span className="email-mailbox">Mailbox: {mail.mailboxEmail}</span></button>)}</div>
     </>}
     {opening && <p className="muted">Membuka email...</p>}
-    {selected && <article className="email-detail"><div className="detail-actions"><button className="back-button" onClick={() => setSelected(null)}>← Kembali</button><button className="copy-button" onClick={() => void copy(selected.body, "Isi email")}>Salin isi email</button></div><h2>{selected.subject}</h2><p className="detail-line"><b>Dari:</b> {selected.senderName} &lt;{selected.sender}&gt;</p><p className="detail-line"><b>Kepada:</b> {selected.to.join(", ") || "—"}</p>{selected.cc.length > 0 && <p className="detail-line"><b>CC:</b> {selected.cc.join(", ")}</p>}<p className="detail-line"><b>Mailbox:</b> {selected.mailboxEmail} <button className="inline-copy" onClick={() => void copy(selected.mailboxEmail, "Alamat mailbox")}>Salin alamat</button></p><p className="detail-line"><b>Tanggal:</b> {new Date(selected.receivedAt).toLocaleString("id-ID")}</p><div className="email-body">{selected.body || "(Email tidak memiliki isi teks.)"}</div></article>}
+    {selected && <article className="email-detail"><div className="detail-actions"><button className="back-button" onClick={() => setSelected(null)}>← Kembali</button><button className="copy-button" onClick={() => void copy(selected.body, "Isi email")}>Salin isi email</button></div><h2>{selected.subject}</h2><p className="detail-line"><b>Dari:</b> {selected.senderName} &lt;{selected.sender}&gt;</p><p className="detail-line"><b>Kepada:</b> {selected.to.join(", ") || "—"}</p>{selected.cc.length > 0 && <p className="detail-line"><b>CC:</b> {selected.cc.join(", ")}</p>}<p className="detail-line"><b>Mailbox:</b> {selected.mailboxEmail} <button className="inline-copy" onClick={() => void copy(selected.mailboxEmail, "Alamat mailbox")}>Salin alamat</button></p><p className="detail-line"><b>Tanggal:</b> {new Date(selected.receivedAt).toLocaleString("id-ID")}</p><div className="email-body"><EmailBody body={selected.body || "(Email tidak memiliki isi teks.)"} /></div></article>}
   </section>;
 }
