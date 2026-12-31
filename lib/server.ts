@@ -50,7 +50,9 @@ export function makeSession() {
 export function validSession(value?: string) {
   if (!value) return false;
   const [payload, signature] = value.split(".");
-  if (!payload || !signature || !crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(sign(payload)))) return false;
+  if (!payload || !signature) return false;
+  const actual = Buffer.from(signature); const expected = Buffer.from(sign(payload));
+  if (actual.length !== expected.length || !crypto.timingSafeEqual(actual, expected)) return false;
   try { const data = JSON.parse(Buffer.from(payload, "base64url").toString()); return data.role === "admin" && data.exp > Date.now(); } catch { return false; }
 }
 export async function isAdmin() {
@@ -90,7 +92,7 @@ export async function graphMessages(account: { id: string; tokenCache: string; h
   return (json.value || []).map((m: any) => ({
     id: m.id, accountId: account.id, sender: m.from?.emailAddress?.address || "",
     senderName: m.from?.emailAddress?.name || "", subject: m.subject || "(Tanpa subjek)",
-    received: m.receivedDateTime || "", body: m.body?.content || m.bodyPreview || "",
+    received: m.receivedDateTime || "", body: (m.body?.content || m.bodyPreview || "").replace(/<\/p>/gi, "\n").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]*>/g, "").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">"),
     contentType: m.body?.contentType || "text"
   }));
 }
