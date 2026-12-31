@@ -132,7 +132,8 @@ export default function AdminMailboxes() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Pencarian gagal.");
       setResults(data.messages || []);
-      if (!data.messages?.length) setMessage("Tidak ada email yang cocok.");
+      if (data.failedMailboxes > 0) setMessage(`${data.failedMailboxes} mailbox gagal diperiksa. Hasil yang tampil mungkin belum lengkap.`);
+      else if (!data.messages?.length) setMessage("Tidak ada email yang cocok.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "Pencarian gagal."); }
     finally { setSearching(false); }
   }
