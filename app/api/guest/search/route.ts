@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
-import { fetchMicrosoft, getMailboxAccessToken } from "@/lib/microsoft-mail";
+import { fetchMicrosoft, getMailboxAccessToken, stripHtml } from "@/lib/microsoft-mail";
 import { enforceGuestRateLimit } from "@/lib/guest-rate-limit";
 
 export const runtime = "nodejs";
@@ -32,7 +32,7 @@ export async function GET(request: Request) {
         const graphUrl = new URL("https://graph.microsoft.com/v1.0/me/messages");
         graphUrl.searchParams.set("$search", search);
         graphUrl.searchParams.set("$top", "15");
-        graphUrl.searchParams.set("$select", "id,subject,from,receivedDateTime,bodyPreview");
+        graphUrl.searchParams.set("$select", "id,subject,from,receivedDateTime,bodyPreview,body");
         const response = await fetchMicrosoft(graphUrl, { headers: { authorization: `Bearer ${accessToken}`, ConsistencyLevel: "eventual" } });
         if (!response.ok) { failedMailboxes += 1; return; }
         const data = await response.json();
@@ -41,7 +41,7 @@ export async function GET(request: Request) {
           subject: item.subject || "(Tanpa subjek)",
           sender: item.from?.emailAddress?.address || "",
           senderName: item.from?.emailAddress?.name || "",
-          receivedAt: item.receivedDateTime, preview: item.bodyPreview || "",
+          receivedAt: item.receivedDateTime, preview: item.bodyPreview || "",\n          codeText: item.body?.contentType === "html" ? stripHtml(item.body.content || "") : (item.body?.content || item.bodyPreview || ""),
         });
       } catch { failedMailboxes += 1; }
     }));
