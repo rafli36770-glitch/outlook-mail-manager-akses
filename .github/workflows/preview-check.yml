@@ -1,0 +1,32 @@
+name: Preview branch verification
+
+on:
+  push:
+    branches: [fresh-workspace]
+  pull_request:
+    branches: [fresh-workspace]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/mailakses
+      NEON_AUTH_BASE_URL: https://example.neon.tech/neondb/auth
+      NEON_AUTH_COOKIE_SECRET: ci-only-cookie-secret-0123456789-abcdefghijklmnopqrstuvwxyz
+      ADMIN_EMAIL: admin@example.com
+      MICROSOFT_CLIENT_ID: ci-client-id
+      MICROSOFT_CLIENT_SECRET: ci-client-secret
+      MICROSOFT_TENANT_ID: common
+      MICROSOFT_REDIRECT_URI: https://example.vercel.app/api/microsoft/callback
+      MAIL_TOKEN_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build and type-check
+        run: npm run build
