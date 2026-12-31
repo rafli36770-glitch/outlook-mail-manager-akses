@@ -3,11 +3,18 @@
 import { useEffect, useState } from "react";
 
 type Mailbox = { id: string; email: string; display_name: string; is_shared: boolean };
+type Mail = { id: string; mailboxId: string; mailboxEmail: string; subject: string; sender: string; senderName: string; receivedAt: string; preview: string };
+type Detail = { id: string; mailboxEmail: string; subject: string; sender: string; senderName: string; to: string[]; cc: string[]; receivedAt: string; body: string };
 
 export default function AdminMailboxes() {
   const [mailboxes, setMailboxes] = useState<Mailbox[]>([]);
   const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState("");
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<Mail[]>([]);
+  const [selected, setSelected] = useState<Detail | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [opening, setOpening] = useState(false);
 
   async function load() {
     setBusy(true);
@@ -42,6 +49,37 @@ export default function AdminMailboxes() {
     setMailboxes((current) => current.filter((item) => item.id !== box.id));
   }
 
+  async function copy(value: string, label: string) {
+    try { await navigator.clipboard.writeText(value); setMessage(`${label} berhasil disalin.`); }
+    catch { setMessage("Clipboard tidak tersedia pada browser ini."); }
+  }
+
+  async function search(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (query.trim().length < 2) { setMessage("Masukkan minimal 2 karakter pencarian."); return; }
+    setSearching(true); setMessage(""); setSelected(null); setResults([]);
+    try {
+      const response = await fetch(`/api/admin/search?q=${encodeURIComponent(query.trim())}`, { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Pencarian gagal.");
+      setResults(data.messages || []);
+      if (!data.messages?.length) setMessage("Tidak ada email yang cocok.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Pencarian gagal."); }
+    finally { setSearching(false); }
+  }
+
+  async function openMessage(mail: Mail) {
+    setOpening(true); setMessage("");
+    try {
+      const params = new URLSearchParams({ mailboxId: mail.mailboxId, messageId: mail.id });
+      const response = await fetch(`/api/admin/message?${params}`, { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Email tidak dapat dibuka.");
+      setSelected(data);
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Email tidak dapat dibuka."); }
+    finally { setOpening(false); }
+  }
+
   return <section className="admin-mailboxes">
     <div className="admin-section-heading"><div><p className="eyebrow">MAILBOX TERHUBUNG</p><h2>Akun Outlook</h2></div><a className="connect-button" href="/api/microsoft/connect">＋ Hubungkan Outlook</a></div>
     <p className="muted">Mailbox yang dihubungkan tersimpan secara privat. Aktifkan akses Guest hanya untuk mailbox yang memang ingin dibagikan.</p>
@@ -49,8 +87,27 @@ export default function AdminMailboxes() {
     {busy ? <p className="muted">Memuat akun...</p> : mailboxes.length === 0 ? <div className="empty-mailboxes"><strong>Belum ada Outlook terhubung</strong><span>Hubungkan akun Microsoft untuk mulai mengelola email bersama.</span></div> :
       <div className="mailbox-list">{mailboxes.map((box) => <article className="mailbox-item" key={box.id}>
         <div className="mailbox-avatar">M</div><div className="mailbox-details"><strong>{box.display_name || box.email}</strong><span>{box.email}</span><small>{box.is_shared ? "Dapat dicari Guest" : "Privat · hanya Admin"}</small></div>
+        <button className="copy-button" onClick={() => void copy(box.email, "Alamat email")}>Salin alamat</button>
         <button className={box.is_shared ? "share-toggle enabled" : "share-toggle"} onClick={() => void toggle(box)}>{box.is_shared ? "Matikan Guest" : "Bagikan ke Guest"}</button>
         <button className="remove-mailbox" onClick={() => void remove(box)} aria-label={`Putuskan ${box.email}`}>×</button>
       </article>)}</div>}
+    <div className="admin-inbox">
+      <div className="admin-section-heading"><div><p className="eyebrow">PESAN OUTLOOK</p><h2>Cari dan baca email</h2></div></div>
+      <form className="admin-search-form" onSubmit={search}><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cari subjek, alamat, atau kode..." /><button disabled={searching}>{searching ? "Mencari..." : "Cari email"}</button></form>
+      {results.length > 0 && <div className="mailbox-list">{results.map((mail) => <button className="email-result" key={mail.mailboxId + mail.id} onClick={() => void openMessage(mail)}>
+        <span className="email-result-top"><strong>{mail.subject}</strong><time>{new Date(mail.receivedAt).toLocaleString("id-ID")}</time></span>
+        <span className="email-sender">{mail.senderName ? mail.senderName + " · " : ""}{mail.sender}</span><span className="email-preview">{mail.preview}</span><span className="email-mailbox">Mailbox: {mail.mailboxEmail}</span>
+      </button>)}</div>}
+      {opening && <p className="muted">Membuka email...</p>}
+      {selected && <article className="email-detail">
+        <div className="detail-actions"><button className="back-button" onClick={() => setSelected(null)}>← Kembali</button><button className="copy-button" onClick={() => void copy(selected.body, "Isi email")}>Salin isi email</button></div>
+        <h2>{selected.subject}</h2><p className="detail-line"><b>Dari:</b> {selected.senderName} &lt;{selected.sender}&gt;</p>
+        <p className="detail-line"><b>Kepada:</b> {selected.to.join(", ") || "—"}</p>
+        {selected.cc.length > 0 && <p className="detail-line"><b>CC:</b> {selected.cc.join(", ")}</p>}
+        <p className="detail-line"><b>Mailbox:</b> {selected.mailboxEmail} <button className="inline-copy" onClick={() => void copy(selected.mailboxEmail, "Alamat mailbox")}>Salin alamat</button></p>
+        <p className="detail-line"><b>Tanggal:</b> {new Date(selected.receivedAt).toLocaleString("id-ID")}</p>
+        <div className="email-body">{selected.body || "(Email tidak memiliki isi teks.)"}</div>
+      </article>}
+    </div>
   </section>;
 }
