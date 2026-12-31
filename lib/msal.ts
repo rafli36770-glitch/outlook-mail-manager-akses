@@ -1,16 +1,12 @@
 import { ConfidentialClientApplication } from "@azure/msal-node";
 
-const clientId = process.env.MICROSOFT_CLIENT_ID;
-const clientSecret = process.env.MICROSOFT_CLIENT_SECRET;
-const authority = process.env.MICROSOFT_AUTHORITY || "https://login.microsoftonline.com/common";
-
-if (!clientId || !clientSecret) {
-  throw new Error("Missing MICROSOFT_CLIENT_ID or MICROSOFT_CLIENT_SECRET environment variables.");
+export function getMsalClient() {
+  const clientId = process.env.MICROSOFT_CLIENT_ID;
+  const clientSecret = process.env.MICROSOFT_CLIENT_SECRET;
+  if (!clientId || !clientSecret) throw new Error("Missing MICROSOFT_CLIENT_ID or MICROSOFT_CLIENT_SECRET.");
+  const authority = process.env.MICROSOFT_AUTHORITY || "https://login.microsoftonline.com/common";
+  return new ConfidentialClientApplication({ auth: { clientId, clientSecret, authority } });
 }
-
-export const msalClient = new ConfidentialClientApplication({
-  auth: { clientId, clientSecret, authority },
-});
 
 export const redirectUri =
   process.env.MICROSOFT_REDIRECT_URI ||
