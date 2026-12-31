@@ -113,3 +113,17 @@ footer { display: flex; justify-content: space-between; padding: 22px 0 30px; bo
 .randomize-result small{font-size:10px;color:#9aadc4}
 .randomize-result .eyebrow{margin:0;font-size:9px}
 @media(max-width:620px){.admin-search-form{display:grid;grid-template-columns:1fr 1fr}.admin-search-form input{grid-column:1/-1}.admin-search-form button{min-height:44px}.randomize-result{align-items:flex-start;flex-direction:column}}
+
+
+/* Copyable OTP/referral surfaced directly in inbox search results */
+.email-result{display:block;padding:0;overflow:hidden}
+.email-result-open{display:grid;width:100%;gap:7px;padding:16px;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.email-result-open:hover{background:rgba(109,174,255,.045)}
+.result-code-summary{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 14px}
+.result-code-item{display:inline-flex;align-items:center;gap:10px;padding:8px 11px;border:1px solid #4d8bc9;border-radius:10px;background:#173b60;color:#fff}
+.result-code-label{font-size:9px;font-weight:800;letter-spacing:1px;color:#a9d1ff}
+.result-code-item strong{font:800 1.65rem/1.15 Manrope,monospace;letter-spacing:2px}
+.result-code-item button{border:1px solid #6daeff;border-radius:7px;background:#2878d5;color:#fff;padding:7px 10px;font-size:11px;font-weight:800;cursor:pointer}
+.result-referral strong{font-size:1rem;letter-spacing:1px}
+.result-referral{background:#102a45;border-color:#355a7d}
+@media(max-width:620px){.result-code-summary{padding-left:12px;padding-right:12px}.result-code-item strong{font-size:1.5rem}.result-code-item{flex-wrap:wrap}}
