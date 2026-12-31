@@ -4,7 +4,7 @@ import { fetchMicrosoft, getMailboxAccessToken } from "@/lib/microsoft-mail";
 import { enforceGuestRateLimit } from "@/lib/guest-rate-limit";
 
 export const runtime = "nodejs";
-export const maxDuration = 30;
+export const maxDuration = 60;
 
 export async function GET(request: Request) {
   const limited = await enforceGuestRateLimit(request, 12);
