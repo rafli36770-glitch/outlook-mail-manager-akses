@@ -8,8 +8,9 @@ export function getMsalClient() {
   return new ConfidentialClientApplication({ auth: { clientId, clientSecret, authority } });
 }
 
+const appUrl = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\\/+$/, "");
 export const redirectUri =
   process.env.MICROSOFT_REDIRECT_URI ||
-  (process.env.NEXT_PUBLIC_APP_URL ? `${process.env.NEXT_PUBLIC_APP_URL}/api/auth/callback` : "http://localhost:3000/api/auth/callback");
+  `${appUrl}/api/auth/callback/microsoft`;
 
 export const loginScopes = ["openid", "profile", "email", "offline_access", "User.Read", "Mail.Read", "Mail.Send"];
