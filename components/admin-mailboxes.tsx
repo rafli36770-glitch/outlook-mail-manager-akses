@@ -19,6 +19,7 @@ export default function AdminMailboxes() {
   const [sortOrder, setSortOrder] = useState<"newest" | "oldest" | "sender" | "subject">("newest");
   const [usedRandomIds, setUsedRandomIds] = useState<string[]>([]);
   const [randomMailbox, setRandomMailbox] = useState<Mailbox | null>(null);
+  const [randomStateLoaded, setRandomStateLoaded] = useState(false);
 
   useEffect(() => {
     try {
@@ -28,19 +29,21 @@ export default function AdminMailboxes() {
         if (Array.isArray(parsed)) setUsedRandomIds(parsed.filter((id): id is string => typeof id === "string"));
       }
     } catch { /* Abaikan data lokal yang rusak. */ }
+    finally { setRandomStateLoaded(true); }
   }, []);
 
   useEffect(() => {
+    if (!randomStateLoaded) return;
     try { window.localStorage.setItem("mail-akses-random-used", JSON.stringify(usedRandomIds)); }
     catch { /* Fitur undian tetap berjalan selama halaman terbuka. */ }
-  }, [usedRandomIds]);
+  }, [usedRandomIds, randomStateLoaded]);
 
   useEffect(() => {
     if (busy) return;
     const connectedIds = new Set(mailboxes.map((box) => box.id));
     setUsedRandomIds((current) => current.filter((id) => connectedIds.has(id)));
     setRandomMailbox((current) => current && connectedIds.has(current.id) ? current : null);
-  }, [mailboxes]);
+  }, [mailboxes, busy]);
 
   function pickRandomMailbox() {
     const used = new Set(usedRandomIds);
