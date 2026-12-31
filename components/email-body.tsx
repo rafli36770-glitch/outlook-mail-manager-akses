@@ -6,8 +6,8 @@ type DetectedCode = { kind: "OTP" | "Referral"; value: string; start: number; en
 
 function extractCodes(body: string): { codes: DetectedCode[]; ranges: Array<{start:number;end:number}> } {
   const patterns: Array<{kind:"OTP"|"Referral"; regex:RegExp}> = [
-    { kind: "OTP", regex: /\\b(?:otp|one[- ]time password|verification code|verify code|security code|kode otp|kode verifikasi|kode keamanan)\\b\\s*(?:anda|your)?\\s*(?:adalah|is|:|：|-)??\\s*([A-Z0-9][A-Z0-9-]{3,7})\\b/gi },
-    { kind: "Referral", regex: /\\b(?:referral code|referral|kode referral|kode referal|kode undangan|invite code|promo code)\\b\\s*(?:adalah|is|:|：|-)??\\s*([A-Z0-9][A-Z0-9-]{3,15})\\b/gi },
+    { kind: "OTP", regex: /\b(?:otp|one[- ]time password|verification code|verify code|security code|kode otp|kode verifikasi|kode keamanan)\b\s*(?:anda|your)?\s*(?:adalah|is|:|：|-)??\s*([A-Z0-9][A-Z0-9-]{3,7})\b/gi },
+    { kind: "Referral", regex: /\b(?:referral code|referral|kode referral|kode referal|kode undangan|invite code|promo code)\b\s*(?:adalah|is|:|：|-)??\s*([A-Z0-9][A-Z0-9-]{3,15})\b/gi },
   ];
   const codes: DetectedCode[] = [];
   for (const {kind,regex} of patterns) {
