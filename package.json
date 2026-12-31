@@ -1,15 +1,11 @@
-
 {
   "name": "outlook-mail-manager-akses",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint"
-  },
+  "scripts": { "dev": "next dev", "build": "next build", "start": "next start", "lint": "eslint" },
   "dependencies": {
+    "@azure/msal-node": "^3.8.3",
+    "iron-session": "^8.0.4",
     "next": "^15.5.9",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
