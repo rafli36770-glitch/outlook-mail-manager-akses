@@ -14,21 +14,26 @@ export async function enforceGuestRateLimit(request: Request, limit: number) {
   }
 
   const rateKey = createHash("sha256").update(`${salt}:${ip}`).digest("hex");
-  const rows = await sql`
-    INSERT INTO public.guest_api_rate_limit (rate_key, window_started_at, request_count, updated_at)
-    VALUES (${rateKey}, now(), 1, now())
-    ON CONFLICT (rate_key) DO UPDATE SET
-      request_count = CASE
-        WHEN public.guest_api_rate_limit.window_started_at <= now() - interval '1 minute' THEN 1
-        ELSE public.guest_api_rate_limit.request_count + 1
-      END,
-      window_started_at = CASE
-        WHEN public.guest_api_rate_limit.window_started_at <= now() - interval '1 minute' THEN now()
-        ELSE public.guest_api_rate_limit.window_started_at
-      END,
-      updated_at = now()
-    RETURNING request_count
-  `;
+  let rows: Array<GuestRateLimit>;
+  try {
+    const rows = await sql`
+      INSERT INTO public.guest_api_rate_limit (rate_key, window_started_at, request_count, updated_at)
+      VALUES (${rateKey}, now(), 1, now())
+      ON CONFLICT (rate_key) DO UPDATE SET
+        request_count = CASE
+          WHEN public.guest_api_rate_limit.window_started_at <= now() - interval '1 minute' THEN 1
+          ELSE public.guest_api_rate_limit.request_count + 1
+        END,
+        window_started_at = CASE
+          WHEN public.guest_api_rate_limit.window_started_at <= now() - interval '1 minute' THEN now()
+          ELSE public.guest_api_rate_limit.window_started_at
+        END,
+        updated_at = now()
+      RETURNING request_count
+    `;
+  } catch {
+    return NextResponse.json({ error: "Pembatasan akses sedang bermasalah. Coba lagi nanti." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+  }
   const count = Number((rows[0] as GuestRateLimit | undefined)?.request_count ?? limit + 1);
   if (count <= limit) return null;
 
