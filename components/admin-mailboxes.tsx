@@ -40,14 +40,14 @@ export default function AdminMailboxes() {
 
   useEffect(() => {
     if (busy) return;
-    const connectedIds = new Set(mailboxes.map((box) => box.id));
+    const connectedIds = new Set(mailboxes.filter((box) => box.connection_status === "connected").map((box) => box.id));
     setUsedRandomIds((current) => current.filter((id) => connectedIds.has(id)));
     setRandomMailbox((current) => current && connectedIds.has(current.id) ? current : null);
   }, [mailboxes, busy]);
 
   function pickRandomMailbox() {
     const used = new Set(usedRandomIds);
-    const remaining = mailboxes.filter((box) => !used.has(box.id));
+    const remaining = mailboxes.filter((box) => box.connection_status === "connected" && !used.has(box.id));
     if (remaining.length === 0) {
       setRandomMailbox(null);
       setMessage("Semua akun Outlook sudah terpilih. Reset undian untuk memulai putaran baru.");
@@ -166,9 +166,9 @@ export default function AdminMailboxes() {
     <p className="muted">Mailbox yang dihubungkan tersimpan secara privat. Aktifkan akses Guest hanya untuk mailbox yang memang ingin dibagikan.</p>
     {message && <p className="form-error" role="status">{message}</p>}
     <div className="admin-result-toolbar">
-      <div><strong>Random Outlook</strong><p className="muted">{usedRandomIds.length} dari {mailboxes.length} akun sudah terpilih pada putaran ini.</p></div>
+      <div><strong>Random Outlook</strong><p className="muted">{usedRandomIds.length} dari {mailboxes.filter((box) => box.connection_status === "connected").length} akun aktif sudah terpilih pada putaran ini.</p></div>
       <div className="detail-actions">
-        <button type="button" className="connect-button" onClick={pickRandomMailbox} disabled={busy || mailboxes.length === 0 || usedRandomIds.length >= mailboxes.length}>🎲 Random</button>
+        <button type="button" className="connect-button" onClick={pickRandomMailbox} disabled={busy || mailboxes.every((box) => box.connection_status !== "connected") || usedRandomIds.length >= mailboxes.filter((box) => box.connection_status === "connected").length}>🎲 Random</button>
         <button type="button" className="back-button" onClick={resetRandomMailbox} disabled={usedRandomIds.length === 0 && !randomMailbox}>Reset undian</button>
       </div>
     </div>
