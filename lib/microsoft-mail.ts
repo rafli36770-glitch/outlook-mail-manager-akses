@@ -37,7 +37,7 @@ export async function getMailboxAccessToken(mailbox: Mailbox) {
 
   let response: Response;
   try {
-    response = await fetchMicrosoft(`https://login.microsoftonline.com/\${tenant}/oauth2/v2.0/token`, {
+    response = await fetchMicrosoft(`https://login.microsoftonline.com/${tenant}/oauth2/v2.0/token`, {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded" },
       body,
@@ -64,8 +64,8 @@ export async function getMailboxAccessToken(mailbox: Mailbox) {
     const encryptedNextToken = encryptToken(data.refresh_token);
     // Conditional update prevents a slower concurrent refresh from overwriting a newer token.
     await sql`UPDATE public.shared_mailbox
-      SET encrypted_refresh_token = \${encryptedNextToken}, updated_at = now()
-      WHERE id = \${mailbox.id} AND encrypted_refresh_token = \${previousEncryptedToken}`;
+      SET encrypted_refresh_token = ${encryptedNextToken}, updated_at = now()
+      WHERE id = ${mailbox.id} AND encrypted_refresh_token = ${previousEncryptedToken}`;
   }
 
   return data.access_token as string;
