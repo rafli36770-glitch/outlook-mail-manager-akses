@@ -1,11 +1,10 @@
 "use client";
-import { useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { authClient } from "@/lib/auth/client";
 
 export default function VerifyEmailPage() {
- const params=useSearchParams();
- const [email,setEmail]=useState(params.get("email")||"");
+ const [email,setEmail]=useState("");
+ useEffect(()=>{setEmail(new URLSearchParams(window.location.search).get("email")||"");},[]);
  const [otp,setOtp]=useState("");
  const [busy,setBusy]=useState(false);
  const [sending,setSending]=useState(false);
