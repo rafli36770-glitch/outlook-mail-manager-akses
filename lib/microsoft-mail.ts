@@ -37,7 +37,7 @@ export async function getMailboxAccessToken(mailbox: Mailbox) {
 
   let response: Response;
   try {
-    response = await fetchMicrosoft(`https://login.microsoftonline.com/${tenant}/oauth2/v2.0/token`, {
+    response = await fetchMicrosoft(\`https://login.microsoftonline.com/\${tenant}/oauth2/v2.0/token\`, {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded" },
       body,
@@ -63,9 +63,9 @@ export async function getMailboxAccessToken(mailbox: Mailbox) {
   if (typeof data.refresh_token === "string" && data.refresh_token.length > 0) {
     const encryptedNextToken = encryptToken(data.refresh_token);
     // Conditional update prevents a slower concurrent refresh from overwriting a newer token.
-    await sql`UPDATE public.shared_mailbox
-      SET encrypted_refresh_token = ${encryptedNextToken}, updated_at = now()
-      WHERE id = ${mailbox.id} AND encrypted_refresh_token = ${previousEncryptedToken}`;
+    await sql\`UPDATE public.shared_mailbox
+      SET encrypted_refresh_token = \${encryptedNextToken}, updated_at = now()
+      WHERE id = \${mailbox.id} AND encrypted_refresh_token = \${previousEncryptedToken}\`;
   }
 
   return data.access_token as string;
@@ -73,8 +73,8 @@ export async function getMailboxAccessToken(mailbox: Mailbox) {
 
 export function stripHtml(value: string) {
   return value
-    .replace(/<\\/(p|div|li|tr|h[1-6])>/gi, "\\n")
-    .replace(/<br\\s*\\/?>/gi, "\\n")
+    .replace(/<\/(p|div|li|tr|h[1-6])>/gi, "\n")
+    .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<[^>]*>/g, " ")
     .replace(/&nbsp;/gi, " ")
     .replace(/&amp;/gi, "&")
@@ -82,7 +82,7 @@ export function stripHtml(value: string) {
     .replace(/&gt;/gi, ">")
     .replace(/&quot;/gi, '"')
     .replace(/&#39;/gi, "'")
-    .replace(/[ \\t]+/g, " ")
-    .replace(/\\n\\s*\\n\\s*\\n/g, "\\n\\n")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n\s*\n\s*\n/g, "\n\n")
     .trim();
 }
