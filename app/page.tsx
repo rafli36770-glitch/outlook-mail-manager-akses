@@ -68,7 +68,7 @@ export default function Home() {
 
   const unread = messages.filter((message) => !message.isRead).length;
   return (
-    <main className="shell"><div className="wrap">
+    <main className="shell" id="dashboard"><div className="wrap">
       <header className="topbar">
         <div className="brand"><div className="logo">✉</div><div><h1>Outlook Mail Manager</h1><p>Manage your mail, all in one place</p></div></div>
         <div className="status"><i className="dot" style={{background:account.connected ? "#37d99a" : "#f4b84a"}}/> {account.connected ? "Connected" : "Not connected"}</div>
@@ -81,11 +81,11 @@ export default function Home() {
         <div className="stat"><div className="stat-head"><span>Messages</span><span>✉</span></div><strong>{messages.length}</strong><small>Loaded from selected folder</small></div>
         <div className="stat"><div className="stat-head"><span>Unread</span><span>●</span></div><strong>{unread}</strong><small>In current folder</small></div>
       </section>
-      <section className="panel"><div className="panel-head"><h3>⚡ Random Email</h3><span>QUICK ACCESS</span></div><div className="random"><div><div className="random-label">CONNECTED MAILBOX</div><div className="random-address">{account.connected ? account.email : "Connect an Outlook account first"}</div></div><button className="copy" onClick={() => void loadAccount()} disabled={!account.connected}>↻ Refresh</button></div></section>
+      <section className="panel"><div className="panel-head"><h3>⚡ Connected mailbox</h3><span>QUICK ACCESS</span></div><div className="random"><div><div className="random-label">CONNECTED MAILBOX</div><div className="random-address">{account.connected ? account.email : "Connect an Outlook account first"}</div></div><button className="copy" onClick={() => void loadAccount()} disabled={!account.connected}>↻ Refresh</button></div></section>
       {account.connected && <div style={{display:"flex",justifyContent:"flex-end",margin:"18px 0"}}><button className="primary" onClick={() => setComposeOpen(!composeOpen)}>＋ New email</button></div>}
-      {composeOpen && <form className="panel" onSubmit={sendMail} style={{display:"grid",gap:12}}><div className="panel-head"><h3>Compose email</h3><span>MICROSOFT OUTLOOK</span></div><input className="search" style={{width:"100%"}} type="email" required placeholder="Recipient email" value={to} onChange={(e) => setTo(e.target.value)}/><input className="search" style={{width:"100%"}} required placeholder="Subject" value={subject} onChange={(e) => setSubject(e.target.value)}/><textarea className="search" style={{width:"100%",minHeight:110,resize:"vertical"}} required placeholder="Write your message..." value={body} onChange={(e) => setBody(e.target.value)}/><div style={{display:"flex",justifyContent:"flex-end",gap:8}}><button className="tab" type="button" onClick={() => setComposeOpen(false)}>Cancel</button><button className="primary" disabled={sending}>{sending ? "Sending…" : "Send email"}</button></div></form>}
+      {composeOpen && <form id="compose" className="panel" onSubmit={sendMail} style={{display:"grid",gap:12}}><div className="panel-head"><h3>Compose email</h3><span>MICROSOFT OUTLOOK</span></div><input className="search" style={{width:"100%"}} type="email" required placeholder="Recipient email" value={to} onChange={(e) => setTo(e.target.value)}/><input className="search" style={{width:"100%"}} required placeholder="Subject" value={subject} onChange={(e) => setSubject(e.target.value)}/><textarea className="search" style={{width:"100%",minHeight:110,resize:"vertical"}} required placeholder="Write your message..." value={body} onChange={(e) => setBody(e.target.value)}/><div style={{display:"flex",justifyContent:"flex-end",gap:8}}><button className="tab" type="button" onClick={() => setComposeOpen(false)}>Cancel</button><button className="primary" disabled={sending}>{sending ? "Sending…" : "Send email"}</button></div></form>}
       <div className="toolbar"><div className="tabs">{folders.map((item) => <button key={item.id} className={folder === item.id ? "tab active" : "tab"} onClick={() => setFolder(item.id)}>{item.label}</button>)}</div><input className="search" placeholder="⌕  Search emails..." value={query} onChange={(e) => setQuery(e.target.value)}/></div>
-      <section className="panel"><div className="panel-head"><h3>{folders.find((item) => item.id === folder)?.label}</h3><span>{loading ? "LOADING…" : `${filtered.length} MESSAGES`}</span></div>
+      <section className="panel" id="mailbox"><div className="panel-head"><h3>{folders.find((item) => item.id === folder)?.label}</h3><span>{loading ? "LOADING…" : `${filtered.length} MESSAGES`}</span></div>
         {error && <p style={{color:"#ff9b9b",fontSize:13}}>{error}</p>}
         {!account.connected ? <div className="empty"><div className="empty-icon">✉</div><h3>Connect your Outlook account</h3><p>Login menggunakan Microsoft untuk membaca email melalui Microsoft Graph. Akun dan token disimpan dalam sesi terenkripsi.</p></div>
         : loading ? <div className="empty"><h3>Loading emails…</h3><p>Sedang mengambil email dari Microsoft Outlook.</p></div>
@@ -97,7 +97,11 @@ export default function Home() {
       </section>
       <p className="note">Outlook Mail Manager · Microsoft Graph API</p>
     </div>
-    <nav className="bottom">{[["Dashboard","⌂"],["Email","✉"],["Search Accounts","⌕"]].map(([name, icon]) => <button key={name} className={activeNav === name ? "navitem active" : "navitem"} onClick={() => setActiveNav(name)}><b>{icon}</b>{name}</button>)}</nav>
+    <nav className="bottom">
+      <button className={activeNav === "Dashboard" ? "navitem active" : "navitem"} onClick={() => { setActiveNav("Dashboard"); document.getElementById("dashboard")?.scrollIntoView({ behavior: "smooth" }); }}><b>⌂</b>Dashboard</button>
+      <button className={activeNav === "Email" ? "navitem active" : "navitem"} onClick={() => { setActiveNav("Email"); document.getElementById("mailbox")?.scrollIntoView({ behavior: "smooth" }); }}><b>✉</b>Email</button>
+      <button className={activeNav === "Compose" ? "navitem active" : "navitem"} onClick={() => { setActiveNav("Compose"); setComposeOpen(true); window.setTimeout(() => document.getElementById("compose")?.scrollIntoView({ behavior: "smooth" }), 0); }}><b>＋</b>Compose</button>
+    </nav>
     </main>
   );
 }
